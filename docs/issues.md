@@ -1,0 +1,20 @@
+# Issues
+Updated: 2026-12-29
+
+## Open
+| # | What | Status |
+|---|---|---|
+| 1 | Install with the button on a new Cloudflare account | To test |
+| 2 | Quality of the built-in models with real messages | To test |
+| 3 | Real keys: Claude, ChatGPT, Kimi (so far only pretend answers) | To test |
+| 4 | Voice and microphone on a real iPhone and Android phone | To test |
+| 5 | Outlook and Google calendar links from company accounts | To test |
+| 6 | Computing time on the free plan | To measure |
+
+## Ideas
+Second step at login (Face ID or fingerprint), locked downloads, a morning email, Zoom plugin.
+
+## Releases
+| Date | Version | What |
+|---|---|---|
+| 2026-12-29 | v.0.1.0 | First version: setup, chat, cards, tasks, day plan, skills, five AI brains, voice, calendar, notes |

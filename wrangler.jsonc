@@ -1,0 +1,21 @@
+// v.0.1.0 2026-12-29 | Settings for Cloudflare. You normally never change this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-assistant",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "my-assistant" }
+  ],
+  "ai": { "binding": "AI" },
+  // Once an hour: runs the skills that have a time (for example the morning brief)
+  "triggers": { "crons": ["5 * * * *"] },
+  "observability": { "enabled": true }
+}

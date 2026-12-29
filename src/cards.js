@@ -1,0 +1,50 @@
+// v.0.1.0 2026-12-29 | Cards: what the assistant proposes. Nothing changes until a card is saved. This is the lock, and it is in the code, not in the instructions to the AI.
+import { all, get, id, one, Oops, put, run, stamp } from './db.js';
+import { cleanTask, getTask, insertTask, updateTask } from './tasks.js';
+import { cleanProfile, profileOf } from './profile.js';
+
+export const newCard = (ref, kind, data) => ({ id: id(), ref, kind, data, state: 'waiting' });
+export const insertCard = (env, c) => env.DB.prepare('INSERT INTO cards (id, ref, kind, data, state, created_at) VALUES (?,?,?,?,?,?)').bind(c.id, c.ref, c.kind, JSON.stringify(c.data), c.state, stamp());
+const read = (r) => r && { id: r.id, ref: r.ref, kind: r.kind, state: r.state, data: JSON.parse(r.data), prior: r.prior ? JSON.parse(r.prior) : null };
+export const cardsOf = async (env, refs) => (refs.length ? (await all(env, `SELECT * FROM cards WHERE ref IN (${refs.map(() => '?').join(',')}) ORDER BY created_at, rowid`, ...refs)).map(read) : []);
+
+/** Save one card. `edits` = what the owner changed on the card first. */
+export async function saveCard(env, cardId, edits) {
+  const c = read(await one(env, 'SELECT * FROM cards WHERE id = ?', cardId));
+  if (!c) throw new Oops('That card no longer exists.', 404);
+  if (c.state !== 'waiting') return c; // pressed twice
+  const profile = await profileOf(env), jobs = [];
+  let prior = null;
+  if (c.kind === 'add_task') {
+    const t = cleanTask({ ...c.data, ...(edits || {}) }, profile, true);
+    prior = { id: id() }; c.data = { ...c.data, ...t };
+    jobs.push(insertTask(env, { ...t, id: prior.id }));
+  } else if (c.kind === 'change_task') {
+    const old = await getTask(env, c.data.id), f = cleanTask(c.data.change, profile, false);
+    prior = Object.fromEntries(Object.keys(f).map((k) => [k, old[k]]));
+    jobs.push(updateTask(env, old.id, f));
+  } else if (c.kind === 'delete_task') {
+    await getTask(env, c.data.id);
+    jobs.push(env.DB.prepare('UPDATE tasks SET deleted_at = ? WHERE id = ?').bind(stamp(), c.data.id));
+  } else if (c.kind === 'remember') {
+    prior = { memory: profile.memory };
+    jobs.push(put(env, 'profile', cleanProfile({ memory: [...profile.memory, String(edits?.text ?? c.data.text)] }, profile)));
+  } else throw new Oops('Unknown card.');
+  jobs.push(env.DB.prepare("UPDATE cards SET state = 'saved', data = ?, prior = ? WHERE id = ? AND state = 'waiting'").bind(JSON.stringify(c.data), prior ? JSON.stringify(prior) : null, c.id));
+  await env.DB.batch(jobs);
+  return { ...c, state: 'saved', prior };
+}
+export async function skipCard(env, cardId) { await run(env, "UPDATE cards SET state = 'skipped' WHERE id = ? AND state = 'waiting'", cardId); return read(await one(env, 'SELECT * FROM cards WHERE id = ?', cardId)); }
+
+export async function undoCard(env, cardId) {
+  const c = read(await one(env, 'SELECT * FROM cards WHERE id = ?', cardId));
+  if (!c || c.state !== 'saved') throw new Oops('There is nothing to undo here.');
+  const jobs = [];
+  if (c.kind === 'add_task') jobs.push(env.DB.prepare('UPDATE tasks SET deleted_at = ? WHERE id = ?').bind(stamp(), c.prior.id));
+  if (c.kind === 'change_task') jobs.push(updateTask(env, c.data.id, c.prior));
+  if (c.kind === 'delete_task') jobs.push(env.DB.prepare('UPDATE tasks SET deleted_at = NULL WHERE id = ?').bind(c.data.id));
+  if (c.kind === 'remember') { const p = await get(env, 'profile', true); jobs.push(put(env, 'profile', { ...p, memory: c.prior.memory })); }
+  jobs.push(env.DB.prepare("UPDATE cards SET state = 'waiting', prior = NULL WHERE id = ?").bind(c.id));
+  await env.DB.batch(jobs);
+  return { ...c, state: 'waiting', prior: null };
+}
