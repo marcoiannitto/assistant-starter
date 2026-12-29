@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.1.0)
+Updated: 2026-12-29 (v.0.2.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -14,7 +14,7 @@ Updated: 2026-12-29 (v.0.1.0)
 | `change_task` | only the fields that differ | puts the old values back |
 | `delete_task` | hides the task | brings it back |
 | `remember` | adds a line to the memory | removes it |
-| `draft` | nothing, copy only | |
+| `draft` | nothing. Buttons open WhatsApp (`wa.me/?text=`) or the mail program (`mailto:`) with the text; a link over 1,800 characters copies the text instead | |
 
 "May do alone" counts only for add, change and remember, in the chat, for a message of at most 800 characters, when no outside text was read. Never for deleting.
 
@@ -29,7 +29,12 @@ Updated: 2026-12-29 (v.0.1.0)
 - Made fresh every time, nothing is stored.
 
 ## Skills
-`name, about (when to use), steps, days, hour`. With an hour, the timer runs it once on its days, up to 3 hours later if it failed. The result is stored in `prepared`.
+`name, about (when to use), ask (what the owner gives), steps, days, hour`.
+- **Use** runs it on the given text (at most 100,000 characters). The text is marked as information, is not stored, and all cards wait for the owner. The result goes to `prepared`.
+- With `ask`, input is needed and the skill cannot have an hour.
+- Without `ask`, it can run at an hour on its days, up to 3 hours later if it failed.
+- The starter skills give no report when there are no tasks. The morning brief runs by itself only with 5 or more open tasks.
+- Copies installed before v.0.2.0 keep their old skills.
 
 ## The exam for a brain
 Does it answer, does it call the tool, is "this Friday at 3 in the afternoon" the right day and time.

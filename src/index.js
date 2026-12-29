@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | The server: which address does what. The work itself is in the other files.
+// v.0.2.0 2026-12-29 | The server: which address does what. The work itself is in the other files.
 import * as auth from './auth.js';
 import { all, get, id, one, Oops, prepare, put, run, stamp } from './db.js';
 import { BRAINS, brainOf, exam, models } from './brain.js';
@@ -6,11 +6,11 @@ import { cardsOf, saveCard, skipCard, undoCard } from './cards.js';
 import { cleanTask, getTask, newTask, planInput, updateTask } from './tasks.js';
 import { cleanProfile, EMPTY, profileOf } from './profile.js';
 import { PLUGINS, pluginsOn } from './plugins/index.js';
-import { runDue, runSkill, saveSkill, starterRows } from './skills.js';
+import { listSkills, runDue, saveSkill, starterRows, useSkill } from './skills.js';
 import { instructions, work } from './agent.js';
 import { localNow } from './clock.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const isUrl = (u) => URL.canParse(u) && (new URL(u).protocol === 'https:' || ['localhost', '127.0.0.1'].includes(new URL(u).hostname));
 
 /** A brain made from what the settings page sends. A key that is not sent again is the saved one. */
@@ -42,7 +42,7 @@ const routes = {
       all(env, "SELECT id, title, area FROM tasks WHERE status = 'done' AND deleted_at IS NULL AND done_at > ? ORDER BY done_at DESC LIMIT 30", new Date(Date.now() - 18 * 3600000).toISOString()),
       one(env, "SELECT (SELECT COUNT(*) FROM messages) AS chats, (SELECT COUNT(*) FROM tasks) AS tasks, (SELECT COUNT(*) FROM skills WHERE id NOT LIKE 'starter-%') AS own, (SELECT COUNT(*) FROM prepared) AS ran, (SELECT COUNT(*) FROM settings WHERE key = 'brain_ok') AS brain")]);
     const cards = await cardsOf(env, prepared.map((x) => x.id));
-    return { ...plan, prepared: prepared.map((x) => ({ ...x, cards: cards.filter((c) => c.ref === x.id) })), problem, done, steps: tried };
+    return { ...plan, prepared: prepared.map((x) => ({ ...x, steps: JSON.parse(x.steps || '[]'), cards: cards.filter((c) => c.ref === x.id) })), problem, done, steps: tried };
   },
   'POST /prepared/:id/done': async (env, req, b, i) => { await env.DB.batch([env.DB.prepare("UPDATE prepared SET state = 'done' WHERE id = ?").bind(i), env.DB.prepare("UPDATE cards SET state = 'skipped' WHERE ref = ? AND state = 'waiting'").bind(i)]); return { ok: true }; },
   'DELETE /problem': async (env) => { await run(env, "DELETE FROM settings WHERE key = 'last_problem'"); return { ok: true }; },
@@ -84,11 +84,11 @@ const routes = {
   'POST /tasks/:id/restore': async (env, req, b, i) => { await run(env, 'UPDATE tasks SET deleted_at = NULL WHERE id = ?', i); return { task: await getTask(env, i) }; },
 
   // ---------- skills ----------
-  'GET /skills': async (env) => ({ skills: await all(env, 'SELECT * FROM skills ORDER BY created_at') }),
+  'GET /skills': async (env) => ({ skills: await listSkills(env) }),
   'POST /skills': async (env, req, b) => ({ skill: await saveSkill(env, b) }),
   'PUT /skills/:id': async (env, req, b, i) => ({ skill: await saveSkill(env, b, i) }),
   'DELETE /skills/:id': async (env, req, b, i) => { await run(env, 'DELETE FROM skills WHERE id = ?', i); return { ok: true }; },
-  'POST /skills/:id/run': async (env, req, b, i) => { const s = await one(env, 'SELECT * FROM skills WHERE id = ?', i); if (!s) throw new Oops('That skill no longer exists.', 404); return { prepared: await runSkill(env, s) }; },
+  'POST /skills/:id/use': async (env, req, b, i) => { const s = await one(env, 'SELECT * FROM skills WHERE id = ?', i); if (!s) throw new Oops('That skill no longer exists.', 404); return useSkill(env, s, b.input); },
 
   // ---------- AI brain ----------
   'GET /brain': async (env) => {

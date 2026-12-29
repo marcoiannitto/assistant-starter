@@ -1,5 +1,5 @@
 # Architecture
-Updated: 2026-12-29 (v.0.1.0)
+Updated: 2026-12-29 (v.0.2.0)
 
 One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 database, Workers AI, static files in `public/`. One hourly timer. One secret: `APP_PASSWORD`.
 
@@ -17,11 +17,14 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 | `src/db.js` | Tables. Made at first start from `STEPS` |
 | `public/planner.js` | Plans the day. Used by the browser and the server |
 | `public/ics.js` | Reads calendar files, in the browser |
+| `public/files.js` | Reads text, transcript and Word files, in the browser |
 | `public/*.js` | One file per page |
 | `tests/` | `npm test`. Pretend AI and a database in memory |
 
 ## Database
 `tasks`, `messages`, `cards`, `prepared`, `skills`, `notes`, `events` (copy of the calendar), `usage` (AI calls per day), `sessions`, `login_fails`, `settings` (key and value: profile, brain, plugins, locked keys and links, daily_limit, schema).
+
+New columns since v.0.2.0: `skills.ask` (what the owner gives, empty = nothing), `prepared.steps` (tools used).
 
 ## Addresses
 All under `/api`, all JSON, all behind the login except `/hello` and `/login`. See `routes` in `src/index.js`. Plugin addresses only exist while the plugin is on.

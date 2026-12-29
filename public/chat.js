@@ -1,12 +1,11 @@
-// v.0.1.0 2026-12-29 | Chat: say what is on your mind, check the cards, save.
+// v.0.2.0 2026-12-29 | Chat: say what is on your mind, check the cards, save.
 import { api, button, guard, h, lines, mic, show, confirmBox } from './ui.js';
 import { on, S } from './state.js';
-import { cardList } from './cards.js';
+import { cardList, did } from './cards.js';
 
-const DID = { find_tasks: 'read your tasks', see_plan: 'looked at your plan', add_tasks: 'prepared new tasks', change_tasks: 'prepared changes', write_draft: 'wrote a draft', remember: 'noted something to remember', open_skill: 'followed a skill', see_calendar: 'read your calendar', search_notes: 'searched your notes' };
 const IDEAS = ['Tomorrow I must send the offer to Anna, and prepare the budget meeting of Friday at 10', 'What should I do first today?', 'Write a short email to move a meeting to next week'];
 
-const bubble = (m) => h('div', { class: `msg ${m.role}` }, h('div', { class: 'words' }, lines(m.text)), m.cards?.length > 0 && cardList(m.cards), m.steps?.length > 0 && h('p', { class: 'did' }, `It ${[...new Set(m.steps)].map((s) => DID[s] || s).join(', ')}.`));
+const bubble = (m) => h('div', { class: `msg ${m.role}` }, h('div', { class: 'words' }, lines(m.text)), m.cards?.length > 0 && cardList(m.cards), did(m.steps));
 
 export async function chat(root) {
   const { messages } = await api('/chat'), log = h('div', { class: 'log', 'aria-live': 'polite' }), box = h('textarea', { rows: 1, placeholder: 'What is on your mind?', 'aria-label': 'Message' });

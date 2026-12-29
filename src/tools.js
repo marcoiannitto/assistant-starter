@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | What the assistant can do. A tool either READS (runs at once) or PROPOSES (makes a card and waits for you).
+// v.0.2.0 2026-12-29 | What the assistant can do. A tool either READS (runs at once) or PROPOSES (makes a card and waits for you).
 // New ability = one entry here, or a new file in src/plugins if people should be able to switch it off.
 import { all, Oops } from './db.js';
 import { newCard } from './cards.js';
@@ -46,17 +46,17 @@ export const CORE = [
     async run(c, a) {
       const s = `%${String(a.search || '').replace(/[%_]/g, '')}%`, since = new Date(Date.now() - 30 * 86400000).toISOString();
       const r = await all(c.env, `SELECT * FROM tasks WHERE deleted_at IS NULL AND (title LIKE ?1 OR IFNULL(detail, '') LIKE ?1) AND ${a.done ? "status = 'done' AND done_at > ?2" : "status = 'open' AND ?2 != ''"} ORDER BY due IS NULL, due LIMIT 80`, s, since);
-      return r.length ? r.map(line).join('\n') : 'No tasks found.';
+      return r.length ? r.map((t) => line(t, c.profile.timezone)).join('\n') : 'No tasks found.';
     } },
   { name: 'see_plan', description: 'Read the plan: which task is planned when, meetings, free time, and what does not fit.',
     input_schema: { type: 'object', properties: { days: { type: 'integer', description: '1 = only today, at most 14' } } },
     async run(c, a) { return planText(await planOf(c.env, c.profile, Math.min(14, Math.max(1, Number(a.days) || 7)))); } },
   { name: 'write_draft', description: 'Write a text the owner can copy: an email, a message, an agenda, a summary. It is never sent.',
-    input_schema: { type: 'object', properties: { title: str('What it is, e.g. "Email to Anna"'), text: str('The full text, ready to use') }, required: ['title', 'text'] },
+    input_schema: { type: 'object', properties: { title: str('What it is, e.g. "Email to Anna"'), text: str('The full text, ready to use. For an email: without the subject'), kind: { type: 'string', enum: ['email', 'message', 'other'], description: 'message = WhatsApp or chat' }, subject: str('Only for an email') }, required: ['title', 'text', 'kind'] },
     async run(c, a) {
       if (!a.text) throw new Oops('The draft is empty.');
-      c.cards.push({ ...newCard(c.ref, 'draft', { title: String(a.title || 'Draft').slice(0, 120), text: String(a.text).slice(0, 12000) }), state: 'ready' });
-      return 'The draft is shown with a Copy button.';
+      c.cards.push({ ...newCard(c.ref, 'draft', { title: String(a.title || 'Draft').slice(0, 120), text: String(a.text).slice(0, 12000), kind: ['email', 'message'].includes(a.kind) ? a.kind : 'other', subject: String(a.subject || '').slice(0, 200) }), state: 'ready' });
+      return 'The draft is shown. The owner sends it.';
     } },
   { name: 'remember', alone: 'remember', description: 'Propose to remember a lasting fact about the owner (a person, a preference, a habit). Not for tasks.',
     input_schema: { type: 'object', properties: { text: str('One short sentence') }, required: ['text'] },

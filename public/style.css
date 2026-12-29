@@ -1,4 +1,4 @@
-/* v.0.1.0 2026-12-29 | The look. Change the colours in the first block and the whole app follows. */
+/* v.0.2.0 2026-12-29 | The look. Change the colours in the first block and the whole app follows. */
 @font-face { font-family: Atkinson; src: url(/fonts/atkinson-latin-ext.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F; }
 @font-face { font-family: Atkinson; src: url(/fonts/atkinson-latin.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
@@ -24,7 +24,7 @@ button:hover, .btn:hover { border-color: var(--ink); }
 .main:is(button, .btn):hover { background: var(--blue-dark); border-color: var(--blue-dark); }
 button.plain { border-color: transparent; background: none; color: var(--blue); }
 button.plain:hover { text-decoration: underline; }
-button.small { min-height: 40px; padding: .35rem .85rem; font-size: .95rem; }
+button.small, .btn.small { min-height: 40px; padding: .35rem .85rem; font-size: .95rem; }
 button.danger { background: var(--ribbon); border-color: var(--ribbon); color: #fff; }
 button.danger-text { color: var(--ribbon); }
 button.link { border: 0; background: none; padding: 0; min-height: 0; color: var(--blue); text-align: left; text-decoration: underline; text-underline-offset: 3px; display: inline; }
@@ -148,6 +148,8 @@ body[data-page=chat] #toast { bottom: calc(142px + env(safe-area-inset-bottom));
 .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
 .skills li { padding: 1rem 1.1rem; } .skills p { color: var(--soft); } .skills .timed { color: var(--green); font-weight: 600; } .skills .actions { margin-top: .6rem; }
 .plain-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55rem 1rem; min-height: 52px; }
+
+.give { max-width: 760px; } .skills .actions { flex-wrap: nowrap; }
 
 /* settings */
 .settings { max-width: 640px; } .settings h2 { margin-top: 2rem; margin-bottom: .3rem; } .settings ol { padding-left: 1.3rem; } .settings > p { margin-bottom: .8rem; }

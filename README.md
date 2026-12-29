@@ -25,11 +25,11 @@ Then answer four short questions, and start. The [manual](MANUAL.md) explains th
 |---|---|
 | **Chat** | Say it in your own words, get tasks, answers and drafts |
 | **Today** | Your day on one sheet, planned around what is fixed |
-| **Skills** | Jobs in plain words. Five are ready, write your own |
+| **Skills** | You give it notes or an email, you get tasks and a reply. Four are ready, write your own |
 | **Plugins** | Voice, calendar, meeting notes. Off until you want them |
 | **AI brain** | Built-in, Claude, ChatGPT, Kimi or a private one. Switch any time |
 
-It cannot send emails, book or pay. It always asks before it deletes.
+It writes the message and opens WhatsApp or your email with the text in it. You press send. It cannot send, book or pay by itself. It always asks before it deletes.
 
 ## Change it
 

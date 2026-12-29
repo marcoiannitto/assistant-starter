@@ -8,10 +8,20 @@
 5. **Open Today.** Your tasks now have a place in your day.
 
 ## Every day
-- **Morning:** read the brief under Today. It is prepared before you start.
 - **During the day:** throw everything into the chat. Tick off what is done.
-- **After a meeting:** open your notes and press **Turn into actions**.
-- **Friday:** run the skill **Weekly review**.
+- **After a meeting:** Skills, **After a meeting**. See below.
+- **A difficult email:** Skills, **Answer an email**. Paste it, get a reply and the task.
+- **Friday:** Skills, **Weekly report**. It uses the tasks you finished, so it gets better every week.
+- **Morning:** the **Morning brief** waits under Today. It starts by itself when you have 5 open tasks.
+
+## From meeting to message in two minutes
+1. Copy the summary or transcript from Zoom, Teams or Google Meet. Or download it: **Add a file** takes text, transcript (.vtt, .srt) and Word files.
+2. No summary? Type your notes, or switch on the Voice plugin and speak for a minute.
+3. Press **Start**. You get the tasks, the decisions and a follow-up message.
+4. Check the yellow cards and save them.
+5. Press **Open in WhatsApp** or **Open in email**. The text is already there. Choose the person, read it once more, and press send yourself.
+
+Your notes go to the AI brain you chose and are not kept in the app. The result is kept. Ask the people in the meeting before you record it, and check what your company allows.
 
 ## Give it freedom, step by step
 In **More, What it may do alone** you decide. At the start it asks before every change. When you trust it with new tasks, switch that on. It always asks before it deletes, and it asks for everything that comes from somebody else's text.
@@ -19,17 +29,18 @@ In **More, What it may do alone** you decide. At the start it asks before every 
 In **More, What the AI is told** you read every word it is told about you.
 
 ## Write a skill
-A skill is a job in plain words. Think of something you do every week that follows the same steps.
+A skill is a job you repeat: the same kind of input, the same kind of result. Ask yourself: **what do I do every week that starts with the same thing and ends with the same thing?**
 
 1. **Name:** Client follow-up
-2. **When should it be used?** Use when I finished a client meeting
-3. **Steps:** what to look at, what to make, how it should look
+2. **When should it be used?** Use after a client meeting
+3. **What do you give it?** My notes of the client meeting. Leave this empty if it only needs your tasks.
+4. **Steps:** what to look at, what to make, how it should look
 
-> 1. Ask me what we agreed, if I did not say it.
+> 1. Read what we agreed in my notes.
 > 2. Write a thank-you email with the agreed points, at most 100 words.
 > 3. Propose a task to check in one week.
 
-Run it, look at the result, improve the steps. Two or three rounds make a good skill. Give it an hour, and it runs by itself.
+Use it on something real, look at the result, improve the steps. Two or three rounds make a good skill. A skill that needs nothing from you can also run by itself at a fixed hour.
 
 ## Plugins (More, Plugins)
 | Plugin | What it does | Good to know |
@@ -84,6 +95,7 @@ Your copy at GitHub is normal code, and Claude can change it for you.
 | "Did not accept the key" | Make a new key at the provider and paste it in More, AI brain |
 | "No credit left" | Top up at the provider, or switch to Built-in |
 | "Free AI allowance is used up" | Wait until 00:00 UTC, or choose another brain |
+| WhatsApp or email opens without the text | The text was long, so it is copied. Paste it |
 | It answers but makes no tasks | Press Test it. If "can use your tools" fails, choose another model |
 | The calendar link does not open | Copy it again. Some companies block it |
 | The microphone does nothing | Allow the microphone for this site in your browser |

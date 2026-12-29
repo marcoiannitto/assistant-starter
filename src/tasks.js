@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | Tasks and the plan. Every change goes through here, whoever makes it: you, the chat or a skill.
+// v.0.2.0 2026-12-29 | Tasks and the plan. Every change goes through here, whoever makes it: you, the chat or a skill.
 import { all, id, one, Oops, stamp } from './db.js';
 import { hhmm, localNow, toMin } from './clock.js';
 import { planDays } from '../public/planner.js';
@@ -47,6 +47,6 @@ export async function planInput(env, profile) {
 export async function planOf(env, profile, days = 7) { const x = await planInput(env, profile); return planDays({ ...x, hours: profile, days }); }
 
 /** One line per task, for the AI. */
-export const line = (t) => `[${t.id}] ${t.title} | ${t.area || 'no area'} | ${t.priority} | ${t.due ? `due ${t.due}${t.start != null ? ` at ${hhmm(t.start)}` : ''}` : 'no date'} | ${t.minutes} min${t.status === 'done' ? ' | done' : ''}${t.detail ? ` | ${t.detail.slice(0, 160)}` : ''}`;
+export const line = (t, tz = 'UTC') => `[${t.id}] ${t.title} | ${t.area || 'no area'} | ${t.priority} | ${t.due ? `due ${t.due}${t.start != null ? ` at ${hhmm(t.start)}` : ''}` : 'no date'} | ${t.minutes} min${t.status === 'done' ? ` | done on ${localNow(tz, new Date(t.done_at)).day}` : ''}${t.detail ? ` | ${t.detail.slice(0, 160)}` : ''}`;
 export const planText = (p) => p.days.map((d) => `${d.day}: ${d.items.filter((i) => i.kind !== 'lunch').map((i) => `${hhmm(i.start)}-${hhmm(i.end)} ${i.title}${i.parts ? ` (part ${i.part} of ${i.parts})` : ''}${i.late ? ' (after its deadline)' : ''}`).join('; ') || 'nothing planned'}. Free: ${d.free} min`).join('\n')
   + (p.noRoom.length ? `\nDoes not fit in these days: ${p.noRoom.map((n) => `${n.title} (${n.missing} min)`).join('; ')}` : '') + (p.clashes.length ? `\nAt the same time: ${p.clashes.map((c) => `${c.day} ${c.a} and ${c.b}`).join('; ')}` : '');

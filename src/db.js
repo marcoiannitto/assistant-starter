@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
+// v.0.2.0 2026-12-29 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
 // New table or column = add ONE new line at the end of STEPS. Never change or remove an old line: copies in use have already run it.
 const STEPS = [
   `CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT, area TEXT, priority TEXT NOT NULL DEFAULT 'Medium',
@@ -14,6 +14,9 @@ const STEPS = [
   `CREATE TABLE IF NOT EXISTS usage (day TEXT PRIMARY KEY, calls INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER NOT NULL DEFAULT 0, tokens_out INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, label TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS login_fails (ip TEXT NOT NULL, at INTEGER NOT NULL)`,
+  // v.0.2.0: what the owner gives a skill, and what the assistant did for a result
+  `ALTER TABLE skills ADD COLUMN ask TEXT`,
+  `ALTER TABLE prepared ADD COLUMN steps TEXT`,
 ];
 
 const ready = new WeakSet(); // databases checked since this server woke up
