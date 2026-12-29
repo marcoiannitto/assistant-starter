@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.4.0)
+Updated: 2026-12-29 (v.0.5.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -14,6 +14,7 @@ Updated: 2026-12-29 (v.0.4.0)
 | `change_task` | only the fields that differ | puts the old values back |
 | `delete_task` | hides the task | brings it back |
 | `remember` | adds a line to the memory | removes it |
+| `add_row` | one line in a list, with the owner's corrections | hides it |
 | `draft` | nothing. Buttons open WhatsApp (`wa.me/?text=`) or the mail program (`mailto:`) with the text; a link over 1,800 characters copies the text instead | |
 
 "May do alone" counts only for add, change and remember, in the chat, for a message of at most 800 characters, when no outside text was read. Never for deleting.
@@ -27,6 +28,21 @@ Updated: 2026-12-29 (v.0.4.0)
 - At most 90 minutes on one stretch; a longer task is split. 7 days ahead.
 - What does not fit is shown, never hidden. Two fixed things at once are shown.
 - Made fresh every time, nothing is stored.
+
+## Agents (workflows)
+A straight line of 2 to 8 steps: `start`, `get`, `check`, `ask`, `do`. `cleanFlow` refuses what cannot work.
+
+| Step | How it works |
+|---|---|
+| `get` | The AI must answer through a tool with one field per fact. Every value is looked up in the text (`inText`). Missing or not found = a doubt |
+| `check` | `max, min, is, has, filled` in code (`checkRule`), `new` in the database (saved lines and waiting cards), `words` by the AI. No clear amount = not right. `stop` ends the run |
+| `ask` | Every time, or only with a doubt or a failed check. The owner can correct the facts. A yes settles all earlier doubts |
+| `do` | `list` makes a card without AI. `draft`, `tasks`, `answer` give the AI only the one tool it needs |
+
+- The page asks for one step at a time (`POST /runs/:id/next`), so each result shows at once and the server does little.
+- States: `running, asking, stopped, done, closed`.
+- `redo` goes on from a changed step. Not possible after something from that part was saved.
+- `propose` turns the owner's words into a workflow. It is not saved until the owner saves it.
 
 ## Skills
 `name, about (when to use), ask (what the owner gives), steps, days, hour`.

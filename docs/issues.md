@@ -14,8 +14,11 @@ Updated: 2026-12-29
 | 9 | Reminders on a real phone | To test |
 | 6 | Computing time on the free plan | To measure |
 
+| 10 | Agents with a real AI: reading facts, making a workflow from own words (so far only pretend answers) | To test first |
+| 11 | Two windows on the same run at the same moment can make a card twice | Known, small |
+
 ## Ideas
-Second step at login (Face ID or fingerprint), locked downloads, a morning email, Zoom plugin.
+Start an agent by itself when a mail arrives (after 8 is tested). Read scans and photos. Second step at login (Face ID or fingerprint), locked downloads, a morning email, Zoom plugin.
 
 ## Releases
 | Date | Version | What |
@@ -24,3 +27,4 @@ Second step at login (Face ID or fingerprint), locked downloads, a morning email
 | 2026-12-29 | v.0.2.0 | Skills work on what you give them: After a meeting, Answer an email, Weekly report. Files, Open in WhatsApp, Open in email. The morning brief waits for 5 tasks |
 | 2026-12-29 | v.0.3.0 | Try an example, a hint for too little text, no vague tasks, clean answers, voice on from the start |
 | 2026-12-29 | v.0.4.0 | Connections (Gmail, Google Calendar, Outlook), morning from three inputs, evening question, reminders |
+| 2026-12-29 | v.0.5.0 | Agents: build a workflow in steps, run it, change one step, copy it as text. Lists, PDF files, new look (TechDel colours and font) |

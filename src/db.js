@@ -1,4 +1,4 @@
-// v.0.4.0 2026-12-29 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
+// v.0.5.0 2026-12-29 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
 // New table or column = add ONE new line at the end of STEPS. Never change or remove an old line: copies in use have already run it.
 const STEPS = [
   `CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT, area TEXT, priority TEXT NOT NULL DEFAULT 'Medium',
@@ -19,6 +19,11 @@ const STEPS = [
   `ALTER TABLE prepared ADD COLUMN steps TEXT`,
   // v.0.4.0: where a meeting comes from (empty = calendar by link)
   `ALTER TABLE events ADD COLUMN source TEXT`,
+  // v.0.5.0: agents (a workflow each), one run of an agent, and the lists they fill
+  `CREATE TABLE IF NOT EXISTS agents (id TEXT PRIMARY KEY, name TEXT NOT NULL, about TEXT, flow TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, name TEXT NOT NULL, flow TEXT NOT NULL, input TEXT NOT NULL, at INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL, results TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS list_rows (id TEXT PRIMARY KEY, list TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, deleted_at TEXT)`,
+  `CREATE INDEX IF NOT EXISTS list_rows_list ON list_rows (list, deleted_at)`,
 ];
 
 const ready = new WeakSet(); // databases checked since this server woke up

@@ -1,5 +1,5 @@
 # Architecture
-Updated: 2026-12-29 (v.0.4.0)
+Updated: 2026-12-29 (v.0.5.0)
 
 One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 database, Workers AI, static files in `public/`. One hourly timer. One secret: `APP_PASSWORD`.
 
@@ -12,6 +12,9 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 | `src/tools.js` | What the assistant can do |
 | `src/cards.js` | Proposals: save, skip, undo |
 | `src/tasks.js`, `src/profile.js`, `src/skills.js` | Checks and saving of tasks, the owner, skills |
+| `src/flows.js` | Agents: runs one step of a workflow per request |
+| `public/flow.js` | What a workflow is: allowed steps, exact rules, text to copy, examples. Used by the browser and the server |
+| `public/pdf/` | pdf.js 6.5.438 by Mozilla (Apache 2.0), reads PDF files in the browser. Loads only when needed |
 | `src/connect.js` | Mail and calendar through Composio. The only file that talks to it. GET only |
 | `src/push.js`, `public/sw.js` | Reminders (Web Push, signed with the app's own key, without content) |
 | `src/plugins/*` | One file per plugin: `id, name, about, prompt, tools, routes` |
@@ -19,7 +22,7 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 | `src/db.js` | Tables. Made at first start from `STEPS` |
 | `public/planner.js` | Plans the day. Used by the browser and the server |
 | `public/ics.js` | Reads calendar files, in the browser |
-| `public/files.js` | Reads text, transcript and Word files, in the browser |
+| `public/files.js` | Reads text, transcript, Word and PDF files, in the browser |
 | `public/*.js` | One file per page |
 | `tests/` | `npm test`. Pretend AI and a database in memory |
 
@@ -29,6 +32,8 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 New columns since v.0.2.0: `skills.ask` (what the owner gives, empty = nothing), `prepared.steps` (tools used).
 
 `events.source` (v.0.4.0): `googlecalendar`, `outlook`, or empty for the calendar by link.
+
+Since v.0.5.0: `agents` (name, about, flow as JSON), `runs` (one use of an agent: copy of the flow, input, at, state, results), `list_rows` (lists filled by agents). `runs` are not in the download; the input is erased at "Done with this", the run after 30 days.
 
 ## Connections
 1. The owner's own Composio project key is stored locked (`hub_key`). A session (`hub_session`) is made with `POST /tool_router/session`.

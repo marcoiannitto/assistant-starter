@@ -1,4 +1,4 @@
-// v.0.4.0 2026-12-29 | The server: which address does what. The work itself is in the other files.
+// v.0.5.0 2026-12-29 | The server: which address does what. The work itself is in the other files.
 import * as auth from './auth.js';
 import { all, get, id, one, Oops, prepare, put, run, stamp } from './db.js';
 import { BRAINS, brainOf, exam, models } from './brain.js';
@@ -9,10 +9,11 @@ import { PLUGINS, pluginsOn } from './plugins/index.js';
 import { answerEvening, evening, listSkills, runDue, saveSkill, starterRows, useSkill } from './skills.js';
 import { instructions, work } from './agent.js';
 import { localNow } from './clock.js';
+import * as flows from './flows.js';
 import * as connect from './connect.js';
 import * as push from './push.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const isUrl = (u) => URL.canParse(u) && (new URL(u).protocol === 'https:' || ['localhost', '127.0.0.1'].includes(new URL(u).hostname));
 
 /** A brain made from what the settings page sends. A key that is not sent again is the saved one. */
@@ -24,11 +25,12 @@ async function draftBrain(env, b) {
   if (base.needsKey && !d.key) throw new Oops(`Paste your ${base.name} key first.`);
   return d;
 }
-const TABLES = ['tasks', 'messages', 'prepared', 'skills', 'notes'];
+const TABLES = ['tasks', 'messages', 'prepared', 'skills', 'notes', 'agents', 'list_rows'];
 
 const routes = {
   ...connect.routes,
   ...push.routes,
+  ...flows.routes,
   'GET /start': async (env) => {
     const [p, b, on] = await Promise.all([get(env, 'profile', true), brainOf(env), pluginsOn(env)]);
     return { version: VERSION, ready: !!p, profile: p ? { ...EMPTY, ...p } : EMPTY, brain: { id: b.id, name: b.name, model: b.model }, plugins: on.map((x) => x.id) };
@@ -44,10 +46,10 @@ const routes = {
     const p = await profileOf(env);
     const [plan, prepared, problem, done, tried] = await Promise.all([planInput(env, p), all(env, "SELECT * FROM prepared WHERE state = 'new' ORDER BY created_at DESC LIMIT 10"), get(env, 'last_problem'),
       all(env, "SELECT id, title, area FROM tasks WHERE status = 'done' AND deleted_at IS NULL AND done_at > ? ORDER BY done_at DESC LIMIT 30", new Date(Date.now() - 18 * 3600000).toISOString()),
-      one(env, "SELECT (SELECT COUNT(*) FROM messages) AS chats, (SELECT COUNT(*) FROM tasks) AS tasks, (SELECT COUNT(*) FROM skills WHERE id NOT LIKE 'starter-%') AS own, (SELECT COUNT(*) FROM prepared) AS ran, (SELECT COUNT(*) FROM settings WHERE key = 'brain_ok') AS brain")]);
+      one(env, "SELECT (SELECT COUNT(*) FROM messages) AS chats, (SELECT COUNT(*) FROM tasks) AS tasks, (SELECT COUNT(*) FROM agents) AS own, (SELECT COUNT(*) FROM prepared) AS ran, (SELECT COUNT(*) FROM settings WHERE key = 'brain_ok') AS brain")]);
     const cards = await cardsOf(env, prepared.map((x) => x.id));
     const linked = Object.keys(await connect.connected(env));
-    return { ...plan, evening: await evening(env, p, plan.now), linked, prepared: prepared.map((x) => ({ ...x, steps: JSON.parse(x.steps || '[]'), cards: cards.filter((c) => c.ref === x.id) })), problem, done, steps: tried };
+    return { ...plan, evening: await evening(env, p, plan.now), linked, runs: await flows.openRuns(env), prepared: prepared.map((x) => ({ ...x, steps: JSON.parse(x.steps || '[]'), cards: cards.filter((c) => c.ref === x.id) })), problem, done, steps: tried };
   },
   'POST /prepared/:id/done': async (env, req, b, i) => { await env.DB.batch([env.DB.prepare("UPDATE prepared SET state = 'done' WHERE id = ?").bind(i), env.DB.prepare("UPDATE cards SET state = 'skipped' WHERE ref = ? AND state = 'waiting'").bind(i)]); return { ok: true }; },
   'DELETE /problem': async (env) => { await run(env, "DELETE FROM settings WHERE key = 'last_problem'"); return { ok: true }; },
@@ -141,13 +143,13 @@ const routes = {
       jobs.push(env.DB.prepare(`DELETE FROM ${t}`));
       for (let i = 0; i < rows.length; i += 400) jobs.push(env.DB.prepare(`INSERT INTO ${t} (${cols.join(',')}) SELECT ${cols.map((c) => `json_extract(value,'$.${c}')`).join(',')} FROM json_each(?)`).bind(JSON.stringify(rows.slice(i, i + 400))));
     }
-    await env.DB.batch([...jobs, env.DB.prepare('DELETE FROM cards')]);
+    await env.DB.batch([...jobs, env.DB.prepare('DELETE FROM cards'), env.DB.prepare('DELETE FROM runs')]);
     return { ok: true };
   },
   'POST /erase': async (env, req, b) => {
     await auth.checkPassword(env, req, b.password);
     await connect.forgetHub(env).catch(() => {}); // logs out of mail and calendar as well
-    await env.DB.batch([...[...TABLES, 'cards', 'events', 'usage', 'sessions'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("DELETE FROM settings WHERE key != 'schema'")]);
+    await env.DB.batch([...[...TABLES, 'cards', 'runs', 'events', 'usage', 'sessions'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("DELETE FROM settings WHERE key != 'schema'")]);
     return { ok: true };
   },
 };

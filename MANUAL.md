@@ -26,15 +26,15 @@ Switch on **More, Reminders** on your phone, so both reach you when the app is c
 
 ## Every day
 - **During the day:** throw everything into the chat. Tick off what is done.
-- **After a meeting:** Skills, **After a meeting**. See below.
-- **A difficult email:** Skills, **Answer an email**. Paste it, get a reply and the task.
-- **Friday:** Skills, **Weekly report**. It uses the tasks you finished, so it gets better every week.
+- **After a meeting:** Agents, below Skills: **After a meeting**. See below.
+- **A difficult email:** also a skill: **Answer an email**. Paste it, get a reply and the task.
+- **Friday:** the skill **Weekly report**. It uses the tasks you finished, so it gets better every week.
 - **Morning:** the **Morning brief** waits under Today. It starts by itself when you have 5 open tasks.
 
 ## From meeting to message in two minutes
 First time? Press **Try an example**, then **Start**, and see what a good result looks like.
 
-1. Copy the summary or transcript from Zoom, Teams or Google Meet. Or download it: **Add a file** takes text, transcript (.vtt, .srt) and Word files.
+1. Copy the summary or transcript from Zoom, Teams or Google Meet. Or download it: **Add a file** takes PDF, Word, text and transcript files (.vtt, .srt).
 2. No summary? Type your notes, or press **Speak** and tell it what was agreed. Say who, what and by when: a few vague words give a poor result.
 3. Press **Start**. You get the tasks, the decisions and a follow-up message.
 4. Check the yellow cards and save them.
@@ -47,7 +47,40 @@ In **More, What it may do alone** you decide. At the start it asks before every 
 
 In **More, What the AI is told** you read every word it is told about you.
 
+## Build an agent
+An agent does a whole job in steps, from top to bottom. There are five kinds of step:
+
+| Step | What it does | Example |
+|---|---|---|
+| **Start** | What comes in | An invoice |
+| **Get** | Reads the facts it needs | Supplier, number, total |
+| **Check** | Tests one rule | Is the total at most 1,000? |
+| **Ask me** | Waits for your yes | Only when something is not right |
+| **Do** | Prepares the result | A line in my list, a reply, a task |
+
+**First, see one work**
+1. Open **Agents**, choose **Invoice check**, read the steps, press **Save agent**.
+2. Press **Try an example**, then **Start**. The example is over the limit, so it stops and asks you.
+3. Press **Yes, go on**. Save the yellow line and look at the reply.
+4. Start the same example again. It sees that it had this invoice before, and stops.
+
+**Then build your own**
+1. Press **Build an agent** and tell it the job as you would tell a new colleague.
+2. Read the steps. Change what is not right, add or remove one. At most 8 steps.
+3. Use it on something real. Is one result wrong, press **Change this step**. It goes on from there, you do not start again.
+
+**Good to know**
+- The computer checks numbers, limits and double entries, not the AI. A yes or no question in words is judged by the AI, so it can be wrong.
+- Every fact is looked up in your text. What the AI may have made up is marked, and the agent asks you.
+- Now you start it yourself, with a text or a file. A scan or photo has no text, so type the important lines.
+- The text you give goes to your AI brain. It stays in your app until you press **Done with this**, at most 30 days.
+- It is a helper, not your bookkeeping. Check amounts before you pay.
+
+**When you need more:** press **Copy my workflow**. You get all steps as text, to build the same in a bigger tool such as n8n, or to give to your IT team. Do that when the job needs branches, has to write into a company system, or is used by a whole team.
+
 ## Write a skill
+Is one step enough, write a skill instead of an agent.
+
 A skill is a job you repeat: the same kind of input, the same kind of result. Ask yourself: **what do I do every week that starts with the same thing and ends with the same thing?**
 
 1. **Name:** Client follow-up
@@ -117,7 +150,7 @@ Your copy at GitHub is normal code, and Claude can change it for you.
 | WhatsApp or email opens without the text | The text was long, so it is copied. Paste it |
 | "Needs a new login" | More, Connections: disconnect that service and connect it again |
 | No reminder arrives | More, Reminders, Send me a test. Check that your phone allows notifications for the browser |
-| It answers but makes no tasks | Press Test it. If "can use your tools" fails, choose another model |
+| It answers but makes no tasks, or an agent says "no usable answer" | Press Test it. If "can use your tools" fails, choose another model |
 | The calendar link does not open | Copy it again. Some companies block it |
 | The microphone does nothing | Allow the microphone for this site in your browser |
 

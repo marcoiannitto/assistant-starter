@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | npm test
+// v.0.5.0 2026-12-29 | npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
@@ -19,4 +19,4 @@ test('the text of a Word file', async () => {
   assert.equal(await readWord(zip('word/document.xml', '<w:p><w:r><w:t>Anna &amp; Tom</w:t></w:r></w:p><w:p><w:r><w:t>Friday</w:t></w:r></w:p>')), 'Anna & Tom\nFriday');
   await assert.rejects(readWord(new ArrayBuffer(40)), /could not be read/); await assert.rejects(readWord(zip('other.xml', 'x')), /could not be read/);
 });
-test('other files are refused in clear words', async () => assert.rejects(readFile(new File(['x'], 'a.pdf')), /kind of file/));
+test('other files are refused in clear words', async () => { await assert.rejects(readFile(new File(['x'], 'a.xlsx')), /kind of file/); await assert.rejects(readFile(new File(['x'], 'a.pdf')), /could not be read/); });

@@ -1,6 +1,6 @@
 # My assistant
 
-Your own personal assistant. You tell it what is on your mind, it turns that into tasks, plans your day and prepares work for you. You say yes before anything changes.
+Your own personal assistant. You tell it what is on your mind, it turns that into tasks, plans your day and prepares work for you. For the jobs you repeat, you build an agent: a workflow in steps you can see. You say yes before anything changes.
 
 It is yours: it runs in your own account, with your own data. There is no subscription to this app.
 
@@ -27,7 +27,9 @@ Then answer four short questions, and start. The [manual](MANUAL.md) explains th
 | **Today** | Your day on one sheet, planned around what is fixed |
 | **Connections** | Gmail, Outlook and your calendar. Log in once, read only |
 | **Reminders** | Your day in the morning, one question in the evening |
-| **Skills** | You give it notes or an email, you get tasks and a reply. Four are ready, write your own |
+| **Agents** | A whole job in steps: it reads, checks, asks you, and prepares the result. Two examples are ready, build your own in plain words |
+| **Skills** | One job in one go: you give it notes or an email, you get tasks and a reply |
+| **Lists** | What your agents write down, after your OK. Download for Excel |
 | **Plugins** | Voice is on. Meeting notes when you want them |
 | **AI brain** | Built-in, Claude, ChatGPT, Kimi or a private one. Switch any time |
 

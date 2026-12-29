@@ -1,4 +1,4 @@
-// v.0.4.0 2026-12-29 | More: everything you can set.
+// v.0.5.0 2026-12-29 | More: everything you can set.
 import { api, button, confirmBox, field, guard, h, show, toast } from './ui.js';
 import { go, on, S } from './state.js';
 import { profileParts } from './profile.js';
@@ -61,7 +61,7 @@ async function security(box) {
 }
 function data(box) {
   const file = h('input', { type: 'file', accept: '.json,application/json' }), pass = h('input', { type: 'password', autocomplete: 'current-password' });
-  show(box, h('h2', null, 'Download everything'), h('p', null, 'Tasks, notes, skills, chat and settings in one file. Keep it in a safe place: it is not locked. Keys and calendar links are not in it.'), h('a', { class: 'btn main', href: '/api/export' }, 'Download my data'),
+  show(box, h('h2', null, 'Download everything'), h('p', null, 'Tasks, notes, agents, lists, skills, chat and settings in one file. Keep it in a safe place: it is not locked. Keys and calendar links are not in it.'), h('a', { class: 'btn main', href: '/api/export' }, 'Download my data'),
     h('h2', null, 'Bring back a download'), h('p', null, 'This replaces what is in the app now.'), file, h('div', { class: 'actions' }, button('Bring it back', async () => { if (!file.files[0]) throw new Error('Choose the file first.'); let j; try { j = JSON.parse(await file.files[0].text()); } catch { throw new Error('That file is not a download of this app.'); } confirmBox('Replace everything?', 'All tasks, notes and skills in the app are replaced by the ones in the file.', 'Replace everything', async () => { await api('/import', j); location.hash = ''; location.reload(); }); })),
     h('h2', null, 'Erase everything'), h('p', null, 'Empties the app and starts again from the first question. This cannot be undone. Download your data first.'), field('Your password', pass), button('Erase everything', () => confirmBox('Erase everything?', 'All your data in this app is gone for good.', 'Erase everything', async () => { await api('/erase', { password: pass.value }); localStorage.clear(); location.hash = ''; location.reload(); }), 'danger'));
 }

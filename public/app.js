@@ -1,4 +1,4 @@
-// v.0.4.0 2026-12-29 | Starts the app: log in, first setup, then the pages.
+// v.0.5.0 2026-12-29 | Starts the app: log in, first setup, then the pages.
 import { api, button, field, guard, h, show } from './ui.js';
 import { go, on, S } from './state.js';
 import { setup } from './setup.js';
@@ -6,11 +6,12 @@ import { today } from './today.js';
 import { chat } from './chat.js';
 import { tasks } from './tasks.js';
 import { skills } from './skills.js';
+import { agents } from './agents.js';
 import { notes } from './notes.js';
 import { more } from './more.js';
 
-const app = document.getElementById('app'), PAGES = { today, chat, tasks, skills, notes, more };
-const ICONS = { today: 'M5 4h14v16H5zM5 9h14M9 2v4M15 2v4', chat: 'M4 5h16v11H10l-5 4v-4H4z', tasks: 'M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M4 20h16', skills: 'M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z', notes: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7', more: 'M4 7h16M4 12h16M4 17h16' };
+const app = document.getElementById('app'), PAGES = { today, chat, tasks, agents, skills, notes, more };
+const ICONS = { today: 'M5 4h14v16H5zM5 9h14M9 2v4M15 2v4', chat: 'M4 5h16v11H10l-5 4v-4H4z', tasks: 'M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M4 20h16', agents: 'M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3M15 6h-3v12h3', notes: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7', more: 'M4 7h16M4 12h16M4 17h16' };
 const icon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; };
 
 function loginPage(ok) {
@@ -21,7 +22,7 @@ function loginPage(ok) {
 }
 function frame() {
   const main = h('main', { class: 'page' }), nav = h('nav', { 'aria-label': 'Pages' });
-  const links = () => show(nav, h('p', { class: 'brand' }, `${S.profile.name}'s assistant`), ['today', 'chat', 'tasks', 'skills', on('notes') && 'notes', 'more'].filter(Boolean).map((k) => h('a', { href: `#/${k}`, class: k === 'notes' ? 'wide-only' : '', 'aria-current': where()[0] === k ? 'page' : null }, icon(ICONS[k]), h('span', null, { today: 'Today', chat: 'Chat', tasks: 'Tasks', skills: 'Skills', notes: 'Notes', more: 'More' }[k]))));
+  const links = () => show(nav, h('p', { class: 'brand' }, `${S.profile.name}'s assistant`), ['today', 'chat', 'tasks', 'agents', on('notes') && 'notes', 'more'].filter(Boolean).map((k) => h('a', { href: `#/${k}`, class: k === 'notes' ? 'wide-only' : '', 'aria-current': where()[0].replace('skills', 'agents') === k ? 'page' : null }, icon(ICONS[k]), h('span', null, { today: 'Today', chat: 'Chat', tasks: 'Tasks', agents: 'Agents', notes: 'Notes', more: 'More' }[k]))));
   const where = () => { const [p, sub] = location.hash.replace(/^#\//, '').split('/'); return PAGES[p] ? [p, sub] : ['today']; };
   let turn = 0;
   const open = async () => {

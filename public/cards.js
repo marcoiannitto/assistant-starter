@@ -1,5 +1,5 @@
-// v.0.4.0 2026-12-29 | Cards: what the assistant proposes. You save, change or skip. Nothing happens before that.
-import { api, button, h, minutes, niceDay, show, toast } from './ui.js';
+// v.0.5.0 2026-12-29 | Cards: what the assistant proposes. You save, change or skip. Nothing happens before that.
+import { api, button, dialog, field, h, minutes, niceDay, show, toast } from './ui.js';
 import { hhmm } from './planner.js';
 import { areaColour } from './state.js';
 import { taskBox } from './taskbox.js';
@@ -26,6 +26,11 @@ function draftButtons(d) {
   return [...list, button('Copy text', async () => { await navigator.clipboard.writeText(d.text); toast('Copied. You send it yourself.'); }, 'plain small')];
 }
 
+/** Correct a line before it goes into the list. */
+function rowBox(d, save) {
+  const f = Object.fromEntries(Object.entries(d.values).map(([k, v]) => [k, h('input', { value: v })]));
+  const box = dialog(`Line for ${d.list}`, Object.entries(f).map(([k, i]) => field(k, i)), [button('Save', async () => { await save({ values: Object.fromEntries(Object.entries(f).map(([k, i]) => [k, i.value])) }); box.close(); }, 'main')]);
+}
 export function cardList(cards, changed) {
   const box = h('div', { class: 'cards' }), draw = () => {
     const waiting = cards.filter((c) => c.state === 'waiting');
@@ -37,10 +42,11 @@ export function cardList(cards, changed) {
     if (c.kind === 'draft') return h('article', { class: 'card draft' }, h('h3', null, d.title), d.subject && h('p', { class: 'hint' }, `Subject: ${d.subject}`), h('div', { class: 'draft-text' }, d.text), h('div', { class: 'actions' }, draftButtons(d)));
     const [verb, title, body] = c.kind === 'add_task' ? ['New task', d.title, [d.detail && h('p', null, d.detail), h('p', { class: 'facts' }, [d.area, whenText(d) || 'No date', minutes(d.minutes), d.priority !== 'Medium' && `${d.priority} priority`].filter(Boolean).map((x) => h('span', null, x)))]]
       : c.kind === 'change_task' ? ['Change', d.title, h('p', { class: 'facts' }, Object.entries(d.change).map(([k, v]) => h('span', null, `${NAMES[k]}: ${value(k, v)}`)))]
+        : c.kind === 'add_row' ? ['New line', d.list, h('dl', { class: 'facts-table' }, Object.entries(d.values).map(([k, v]) => [h('dt', null, k), h('dd', null, v || 'empty')]))]
         : c.kind === 'delete_task' ? ['Delete', d.title, null] : ['Remember', d.text, null];
     return h('article', { class: `card ${state}`, css: { '--area': areaColour(d.area) } }, h('h3', null, h('span', { class: 'verb' }, verb), ' ', title), state !== 'skipped' && body,
       state === 'waiting' ? h('div', { class: 'actions' }, button(c.kind === 'delete_task' ? 'Delete task' : 'Save', () => act(c, 'save'), 'main small'),
-        c.kind === 'add_task' && button('Change', () => taskBox(d, null, (e) => act(c, 'save', e)), 'small'), button('Skip', () => act(c, 'skip'), 'plain small'))
+        c.kind === 'add_task' && button('Change', () => taskBox(d, null, (e) => act(c, 'save', e)), 'small'), c.kind === 'add_row' && button('Change', () => rowBox(d, (e) => act(c, 'save', e)), 'small'), button('Skip', () => act(c, 'skip'), 'plain small'))
         : h('div', { class: 'actions done' }, h('span', null, state === 'saved' ? 'Saved' : 'Skipped'), state === 'saved' && button('Undo', () => act(c, 'undo'), 'plain small')));
   };
   draw();

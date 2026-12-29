@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | Reads a text, transcript or Word file on your own device. The file itself is never uploaded.
+// v.0.5.0 2026-12-29 | Reads a text, transcript, Word or PDF file on your own device. The file itself is never uploaded.
 const MAX = 10 * 1024 * 1024;
 
 /** Zoom and Teams transcripts: without the times, and one line per speaker. */
@@ -33,10 +33,32 @@ export async function readWord(buffer) {
   throw bad();
 }
 
+/** The reader for PDF files is large, so it only loads when you use one. A scan is a picture and has no text. */
+async function readPdf(buffer) {
+  const pdf = await import('./pdf/pdf.min.mjs');
+  pdf.GlobalWorkerOptions.workerSrc = '/pdf/pdf.worker.min.mjs';
+  let doc;
+  try { doc = await pdf.getDocument({ data: buffer }).promise; } catch (e) { throw new Error(e.name === 'PasswordException' ? 'This PDF has a password. Open it, copy the text and paste it here.' : 'This PDF could not be read. Open it, copy the text and paste it here.'); }
+  let out = '';
+  for (let n = 1; n <= Math.min(doc.numPages, 30); n++) {
+    let y = null;
+    for (const i of (await (await doc.getPage(n)).getTextContent()).items) {
+      if (!i.str) continue;
+      if (y !== null) out += Math.abs(i.transform[5] - y) > 3 ? '\n' : ' ';
+      out += i.str; y = i.transform[5];
+    }
+    out += '\n\n';
+  }
+  doc.loadingTask.destroy();
+  return out.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+export const ACCEPT = '.pdf,.txt,.vtt,.srt,.md,.csv,.docx,application/pdf,text/plain';
+
 export async function readFile(file) {
   if (file.size > MAX) throw new Error('This file is too large. Copy the part you need and paste it here.');
   if (/\.docx$/i.test(file.name)) { const t = await readWord(await file.arrayBuffer()); if (!t) throw new Error('There is no text in this file.'); return t; }
-  if (!/\.(txt|vtt|srt|md|csv)$/i.test(file.name)) throw new Error('This kind of file does not work here. Use a text, transcript or Word file, or paste the text.');
+  if (/\.pdf$/i.test(file.name)) { const t = await readPdf(await file.arrayBuffer()); if (t.length < 10) throw new Error('There is no text in this PDF, it is probably a scan. Type or paste the important lines.'); return t; }
+  if (!/\.(txt|vtt|srt|md|csv)$/i.test(file.name)) throw new Error('This kind of file does not work here. Use a PDF, Word, text or transcript file, or paste the text.');
   const t = await file.text();
   return (/\.(vtt|srt)$/i.test(file.name) ? cleanTranscript(t) : t).trim();
 }

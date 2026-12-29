@@ -1,10 +1,11 @@
-// v.0.4.0 2026-12-29 | Skills: jobs written in plain words. The first four come with the app. Change them or write your own in the app, not here.
+// v.0.5.0 2026-12-29 | Skills: jobs written in plain words. The first four come with the app. Change them or write your own in the app, not here.
 import { all, get, id, one, Oops, put, run, stamp } from './db.js';
 import { addDays, dow, localNow } from './clock.js';
 import { profileOf } from './profile.js';
 import { work } from './agent.js';
 import { connected, morningMail, syncCalendar } from './connect.js';
 import { remind } from './push.js';
+import { tidyRuns } from './flows.js';
 
 export const STARTERS = [
   { id: 'starter-meeting', name: 'After a meeting', about: 'Use when I give you notes, a summary or a transcript of a meeting.',
@@ -133,7 +134,7 @@ export async function runDue(env) {
     await put(env, 'evening_asked', now.day).run();
     await remind(env, 'Anything new for tomorrow?', 'Say it in one sentence, then your head is free.', 'today');
   }
-  await env.DB.batch([env.DB.prepare("DELETE FROM prepared WHERE state = 'done' AND created_at < ?").bind(addDays(now.day, -30)), env.DB.prepare('DELETE FROM events WHERE day < ?').bind(addDays(now.day, -30))]);
+  await env.DB.batch([tidyRuns(env), env.DB.prepare("DELETE FROM prepared WHERE state = 'done' AND created_at < ?").bind(addDays(now.day, -30)), env.DB.prepare('DELETE FROM events WHERE day < ?').bind(addDays(now.day, -30))]);
   return due.length;
 }
 

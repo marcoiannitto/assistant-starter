@@ -17,12 +17,13 @@ Read first: `docs/README.md`, then only the file you need.
 ## How to add something
 | Wish | Where |
 |---|---|
-| A job in plain words | No code. Tell the owner to write a skill in the app |
+| A job in plain words | No code. Tell the owner to build an agent or write a skill in the app |
+| A new kind of step or rule for agents | `public/flow.js` (what is allowed) and `src/flows.js` (what it does). Rules with a fixed answer belong in code, not in the AI |
 | A new ability people may switch off | New file in `src/plugins/`, add it to `src/plugins/index.js`, page in `public/` |
 | Another AI provider | One line in `BRAINS`, `src/brain.js` |
 | Another look | First block of `public/style.css` |
 
-Before a plugin, ask: would a skill do it?
+Before a plugin, ask: would an agent or a skill do it?
 
 ## Before you finish
 - `npm test` must pass. Add a test for what you added.

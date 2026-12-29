@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | Cards: what the assistant proposes. Nothing changes until a card is saved. This is the lock, and it is in the code, not in the instructions to the AI.
+// v.0.5.0 2026-12-29 | Cards: what the assistant proposes. Nothing changes until a card is saved. This is the lock, and it is in the code, not in the instructions to the AI.
 import { all, get, id, one, Oops, put, run, stamp } from './db.js';
 import { cleanTask, getTask, insertTask, updateTask } from './tasks.js';
 import { cleanProfile, profileOf } from './profile.js';
@@ -29,6 +29,11 @@ export async function saveCard(env, cardId, edits) {
   } else if (c.kind === 'remember') {
     prior = { memory: profile.memory };
     jobs.push(put(env, 'profile', cleanProfile({ memory: [...profile.memory, String(edits?.text ?? c.data.text)] }, profile)));
+  } else if (c.kind === 'add_row') {
+    // Only the columns the card already has. The owner may correct the values.
+    const values = Object.fromEntries(Object.entries(c.data.values).map(([k, v]) => [k, String(edits?.values && Object.hasOwn(edits.values, k) ? edits.values[k] ?? '' : v).trim().slice(0, 500)]));
+    prior = { id: id() }; c.data = { ...c.data, values };
+    jobs.push(env.DB.prepare('INSERT INTO list_rows (id, list, data, created_at) VALUES (?,?,?,?)').bind(prior.id, c.data.list, JSON.stringify(values), stamp()));
   } else throw new Oops('Unknown card.');
   jobs.push(env.DB.prepare("UPDATE cards SET state = 'saved', data = ?, prior = ? WHERE id = ? AND state = 'waiting'").bind(JSON.stringify(c.data), prior ? JSON.stringify(prior) : null, c.id));
   await env.DB.batch(jobs);
@@ -43,6 +48,7 @@ export async function undoCard(env, cardId) {
   if (c.kind === 'add_task') jobs.push(env.DB.prepare('UPDATE tasks SET deleted_at = ? WHERE id = ?').bind(stamp(), c.prior.id));
   if (c.kind === 'change_task') jobs.push(updateTask(env, c.data.id, c.prior));
   if (c.kind === 'delete_task') jobs.push(env.DB.prepare('UPDATE tasks SET deleted_at = NULL WHERE id = ?').bind(c.data.id));
+  if (c.kind === 'add_row') jobs.push(env.DB.prepare('UPDATE list_rows SET deleted_at = ? WHERE id = ?').bind(stamp(), c.prior.id));
   if (c.kind === 'remember') { const p = await get(env, 'profile', true); jobs.push(put(env, 'profile', { ...p, memory: c.prior.memory })); }
   jobs.push(env.DB.prepare("UPDATE cards SET state = 'waiting', prior = NULL WHERE id = ?").bind(c.id));
   await env.DB.batch(jobs);
