@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | What the assistant can do. A tool either READS (runs at once) or PROPOSES (makes a card and waits for you).
+// v.0.3.0 2026-12-29 | What the assistant can do. A tool either READS (runs at once) or PROPOSES (makes a card and waits for you).
 // New ability = one entry here, or a new file in src/plugins if people should be able to switch it off.
 import { all, Oops } from './db.js';
 import { newCard } from './cards.js';
@@ -15,13 +15,21 @@ const TASK = {
   minutes: { type: 'integer', description: 'Your estimate of the working time' },
 };
 
+// A card like "Prepare the items" helps nobody. The AI gets this back and has to do better or leave it out.
+const VAGUE = /^(prepare|do|handle|check|review|complete|finish|discuss|follow up on)( the| these| those| some| a few| few)*( few| other| open| mentioned)* (items?|things?|stuff|tasks?|points?|topics?|actions?|it|this|that)( mentioned)?\W*$/i;
+const UNSURE = /\b(unclear|not clear|unknown) (who|what|if|when|whether)\b/i;
+function notVague(t) {
+  if (VAGUE.test(String(t.title || '').trim()) || UNSURE.test(`${t.title} ${t.detail || ''}`)) throw new Oops('this is too vague for a task. Say exactly what to do, or leave it out and name it as an open point in your answer.');
+  return t;
+}
+
 export const CORE = [
   { name: 'add_tasks', alone: 'add_tasks', description: 'Propose new tasks. The owner checks the cards and saves them.',
     input_schema: { type: 'object', properties: { tasks: { type: 'array', items: { type: 'object', properties: TASK, required: ['title', 'minutes'] } } }, required: ['tasks'] },
     async run(c, a) {
       const list = Array.isArray(a.tasks) ? a.tasks.slice(0, 20) : [];
       if (!list.length) throw new Oops('Give at least one task.');
-      const cards = list.map((t, i) => { try { return newCard(c.ref, 'add_task', cleanTask(t, c.profile, true)); } catch (e) { throw new Oops(`Task ${i + 1}: ${e.message}`); } });
+      const cards = list.map((t, i) => { try { return newCard(c.ref, 'add_task', cleanTask(notVague(t), c.profile, true)); } catch (e) { throw new Oops(`Task ${i + 1}: ${e.message}`); } });
       c.cards.push(...cards);
       return `${cards.length} card(s) shown to the owner.`;
     } },

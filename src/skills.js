@@ -1,5 +1,5 @@
-// v.0.2.0 2026-12-29 | Skills: jobs written in plain words. The first four come with the app. Change them or write your own in the app, not here.
-import { all, id, one, Oops, put, run, stamp } from './db.js';
+// v.0.3.0 2026-12-29 | Skills: jobs written in plain words. The first four come with the app. Change them or write your own in the app, not here.
+import { all, get, id, one, Oops, put, run, stamp } from './db.js';
 import { addDays, dow, localNow } from './clock.js';
 import { profileOf } from './profile.js';
 import { work } from './agent.js';
@@ -7,14 +7,27 @@ import { work } from './agent.js';
 export const STARTERS = [
   { id: 'starter-meeting', name: 'After a meeting', about: 'Use when I give you notes, a summary or a transcript of a meeting.',
     ask: 'Paste your notes, or the summary from Zoom, Teams or Meet.',
-    steps: `1. Use add_tasks for everything I must do. One task per action, with the deadline from the text.
+    example: `Meeting with Anna and Tom about the product launch.
+Anna needs the final price list by Thursday, I will send it.
+Tom confirms the venue by Friday.
+We launch on the 20th of next month and skip the printed brochure.
+I also have to book a call with the designer next week.
+The budget is still open, we decide in the next meeting.`,
+    short: 'This is short for a meeting. Add who was there, what you agreed, and who does what by when.',
+    steps: `If the text holds no agreement, action or decision, use no tools. Answer only with: "I cannot find what was agreed. Tell me who was there, what you decided, and who does what by when."
+1. Use add_tasks for everything I must do. One task per action, with the deadline from the text.
 2. If somebody else promised something, add one task for me to check it, the working day after their deadline.
 3. Write one follow-up message to the people of the meeting with write_draft, kind "message": what we agreed, who does what by when. At most 100 words, in my tone.
-4. Answer with the decisions in at most four short lines. No decisions: say so.
-If it is not clear who must do something, say that. Do not guess.` },
+4. Your answer has two parts and nothing else. "Decided:" with the decisions, one per line, at most four. "Still open:" with what has no owner, no date or no decision. Leave out a part that is empty.` },
   { id: 'starter-email', name: 'Answer an email', about: 'Use when I give you an email or a message that I must answer.',
     ask: 'Paste the email. Add one line about what you want to answer, if you know it.',
-    steps: `1. Tell me in two lines what they want from me, and by when.
+    example: `Hi,
+Thanks for the call. Before we sign, could you confirm two things? Is the delivery in March still possible, and can you do a 5% discount if we order both machines?
+Our board meets next Wednesday, so I need your answer by Tuesday.
+Best regards, Laura
+
+I want to say: March is fine, 3% is my maximum.`,
+    steps: `1. Tell me in two lines what they want from me, and by when. That is your whole answer.
 2. Write the reply with write_draft. Use kind "email" with a subject, or kind "message" when it was a chat message. The first line answers their main question. At most 120 words, in my tone.
 3. When my decision is needed and I did not give it, do not decide for me: put [my decision] in the reply and name it in your answer.
 4. If I have to do something for it, use add_tasks with the deadline.` },
@@ -39,9 +52,18 @@ const count = async (env, where) => (await one(env, `SELECT COUNT(*) AS n FROM t
 export const starterRows = (env, p) => STARTERS.map((s, i) => env.DB.prepare('INSERT OR IGNORE INTO skills (id, name, about, ask, steps, days, hour, created_at) VALUES (?,?,?,?,?,?,?,?)')
   .bind(s.id, s.name, s.about, s.ask || null, s.steps, s.timed ? p.days.join('') : '', s.timed ? Math.max(0, Math.floor(p.start / 60) - 1) : null, new Date(Date.now() + i).toISOString()));
 
+/** Starter skills whose steps nobody changed get the better steps of this version. A skill you changed stays yours. */
+const REV = 3, BEFORE = { 'starter-meeting': 517, 'starter-email': 455 };
+async function refresh(env) {
+  if (Number(await get(env, 'starters') || 0) >= REV) return;
+  const jobs = STARTERS.filter((s) => BEFORE[s.id]).map((s) => env.DB.prepare('UPDATE skills SET steps = ? WHERE id = ? AND name = ? AND length(steps) = ?').bind(s.steps, s.id, s.name, BEFORE[s.id]));
+  await env.DB.batch([...jobs, put(env, 'starters', String(REV))]);
+}
+
 export async function listSkills(env) {
+  await refresh(env);
   const list = await all(env, 'SELECT * FROM skills ORDER BY created_at'), open = await count(env, "status = 'open'");
-  return list.map((s) => ({ ...s, waits: isBrief(s) && s.hour != null && open < BRIEF_NEEDS ? BRIEF_NEEDS : 0 }));
+  return list.map((s) => ({ ...s, example: STARTERS.find((x) => x.id === s.id)?.example, short: STARTERS.find((x) => x.id === s.id)?.short, waits: isBrief(s) && s.hour != null && open < BRIEF_NEEDS ? BRIEF_NEEDS : 0 }));
 }
 
 export function cleanSkill(s) {

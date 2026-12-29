@@ -1,11 +1,11 @@
-// v.0.1.0 2026-12-29 | Voice: speech to text with Cloudflare's built-in AI. The recording is never stored.
+// v.0.3.0 2026-12-29 | Voice: speech to text with Cloudflare's built-in AI. The recording is never stored.
 import { Oops } from '../db.js';
 import { profileOf } from '../profile.js';
 
 const MODEL = '@cf/openai/whisper-large-v3-turbo', MAX = 8 * 1024 * 1024;
 
 export const voice = {
-  id: 'voice', name: 'Voice', about: 'Speak instead of typing. A microphone appears next to every message box.',
+  id: 'voice', name: 'Voice', start: true, about: 'Speak instead of typing. A microphone appears next to every message box.',
   routes: {
     'POST /voice': async (env, req) => {
       if (Number(req.headers.get('content-length') || 0) > MAX) throw new Oops('That recording is too long. Keep it under 5 minutes.', 413);

@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.2.0)
+Updated: 2026-12-29 (v.0.3.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -35,6 +35,13 @@ Updated: 2026-12-29 (v.0.2.0)
 - Without `ask`, it can run at an hour on its days, up to 3 hours later if it failed.
 - The starter skills give no report when there are no tasks. The morning brief runs by itself only with 5 or more open tasks.
 - Copies installed before v.0.2.0 keep their old skills.
+
+## Quality rules in the code
+- `notVague` (`src/tools.js`) refuses tasks like "Prepare the items"; the AI has to do better or leave it out.
+- `tidy` (`src/agent.js`) takes emojis and long dashes out of answers. Drafts are not touched.
+- After a meeting: under 15 words the app asks for more first.
+- Starter steps are improved with a new version only when the owner did not change them (`refresh` in `src/skills.js`).
+- A plugin with `start: true` is on from the start (voice).
 
 ## The exam for a brain
 Does it answer, does it call the tool, is "this Friday at 3 in the afternoon" the right day and time.

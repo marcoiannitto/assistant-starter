@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | npm test. The whole server, with a pretend AI.
+// v.0.3.0 2026-12-29 | npm test. The whole server, with a pretend AI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planDays } from '../public/planner.js';
@@ -149,4 +149,22 @@ test('an older copy gets the new columns and keeps its skills', async () => {
   await c.env.DB.prepare("CREATE TABLE skills (id TEXT PRIMARY KEY, name TEXT NOT NULL, about TEXT NOT NULL, steps TEXT NOT NULL, days TEXT NOT NULL DEFAULT '', hour INTEGER, last_run TEXT, created_at TEXT NOT NULL)").run();
   await c.env.DB.prepare('CREATE TABLE prepared (id TEXT PRIMARY KEY, title TEXT)').run(); await c.env.DB.prepare("INSERT INTO skills (id, name, about, steps, created_at) VALUES ('starter-1', 'Morning brief', 'a', 'b', 'c')").run();
   await prepare(c.env); const s = await all(c.env, 'SELECT * FROM skills'); assert.equal(s[0].name, 'Morning brief'); assert.equal(s[0].ask, null);
+});
+test('a vague task is refused and the AI can do better', async () => {
+  const c = await fresh(use('add_tasks', { tasks: [{ title: 'Prepare the items', detail: 'unclear who should do this', minutes: 30 }] }), say('\u2705 Now \u2014 nothing clear.'));
+  const r = (await c.post('/skills/starter-meeting/use', { input: 'we talked and there are a few items to prepare' })).data;
+  assert.equal(r.cards.length, 0); assert.match(c.seen[1].messages.at(-1).content, /too vague/); assert.equal(r.text, 'Now, nothing clear.');
+  c.env.AI = script(use('add_tasks', { tasks: [{ title: 'Check the items on the invoice of Anna', minutes: 30 }] }), say('ok')).AI;
+  assert.equal((await c.post('/chat', { message: 'x' })).data.message.cards.length, 1);
+});
+test('answers are cleaned, words stay', async () => { const { tidy } = await import('../src/agent.js'); assert.equal(tidy('Now the answer:\n1. \u274c Cost \u2014 5% \u00a9 9\u201311'), '1. Cost, 5% \u00a9 9\u201311'); });
+test('voice is on at the start and can be switched off', async () => {
+  const c = await fresh(); assert.deepEqual((await c.get('/start')).data.plugins, ['voice']);
+  await c.put('/plugins/voice', { on: false }); assert.deepEqual((await c.get('/start')).data.plugins, []);
+});
+test('starter steps improve, but not the ones the owner changed', async () => {
+  const c = await fresh(), run = (q, ...a) => c.env.DB.prepare(q).bind(...a).run(), s = (await c.get('/skills')).data.skills, now = s[0].steps;
+  assert.ok(s[0].example.length > 100);
+  await run("DELETE FROM settings WHERE key = 'starters'"); await run("UPDATE skills SET steps = ? WHERE id = 'starter-meeting'", 'x'.repeat(517)); await run("UPDATE skills SET steps = 'my own steps' WHERE id = 'starter-email'");
+  const t = (await c.get('/skills')).data.skills; assert.equal(t[0].steps, now); assert.equal(t[1].steps, 'my own steps');
 });

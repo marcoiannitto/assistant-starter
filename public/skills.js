@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | Skills: jobs in plain words. This is where the assistant becomes yours.
+// v.0.3.0 2026-12-29 | Skills: jobs in plain words. This is where the assistant becomes yours.
 import { api, button, confirmBox, dialog, field, guard, h, lines, mic, select, show, toast } from './ui.js';
 import { hhmm } from './planner.js';
 import { go, on } from './state.js';
@@ -38,13 +38,17 @@ function use(root, s, redraw) {
   file.addEventListener('change', () => { if (file.files[0]) take(file.files[0]); file.value = ''; });
   box.addEventListener('dragover', (e) => e.preventDefault());
   box.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) { e.preventDefault(); take(f); } });
+  const tip = h('div', { class: 'tip', hidden: true }), words = () => box.value.trim().split(/\s+/).filter(Boolean).length;
+  box.addEventListener('input', () => { tip.hidden = true; });
   show(root, h('header', { class: 'page-head' }, h('div', null, button('All skills', () => go('skills'), 'plain back'), h('h1', null, s.name), h('p', null, s.ask || 'It uses your tasks and your plan. You do not have to give it anything.')), button('Change', () => edit(s, redraw), 'plain')),
-    box, h('div', { class: 'actions' }, button('Start', async (b) => {
-      const given = box.value; b.textContent = 'Working on it';
+    box, tip, h('div', { class: 'actions' }, button('Start', async (b) => {
+      const given = box.value;
+      if (s.short && words() > 0 && words() < 15 && tip.hidden) { show(tip, h('p', null, s.short), h('p', { class: 'hint' }, 'Press Start again if this is all there is.')); tip.hidden = false; box.focus(); return; }
+      b.textContent = 'Working on it';
       try {
         const r = await api(`/skills/${s.id}/use`, { input: given });
         show(out, h('h2', null, 'Result'), lines(r.text), cardList(r.cards), did(r.steps, given), h('div', { class: 'actions' }, button('Done with this', async () => { await api(`/prepared/${r.id}/done`, {}); show(out); box.value = ''; toast('Finished. Saved tasks stay.'); }, 'small')), h('p', { class: 'hint' }, 'You also find this under Today until you are done with it.'));
         out.scrollIntoView({ behavior: 'smooth' });
       } finally { b.textContent = 'Start'; }
-    }, 'main'), button('Add a file', () => file.click()), on('voice') && mic(box)), file, out);
+    }, 'main'), s.example && button('Try an example', () => { box.value = s.example; tip.hidden = true; show(out); box.focus(); }), button('Add a file', () => file.click()), on('voice') && mic(box)), file, out);
 }

@@ -15,8 +15,10 @@
 - **Morning:** the **Morning brief** waits under Today. It starts by itself when you have 5 open tasks.
 
 ## From meeting to message in two minutes
+First time? Press **Try an example**, then **Start**, and see what a good result looks like.
+
 1. Copy the summary or transcript from Zoom, Teams or Google Meet. Or download it: **Add a file** takes text, transcript (.vtt, .srt) and Word files.
-2. No summary? Type your notes, or switch on the Voice plugin and speak for a minute.
+2. No summary? Type your notes, or press **Speak** and tell it what was agreed. Say who, what and by when: a few vague words give a poor result.
 3. Press **Start**. You get the tasks, the decisions and a follow-up message.
 4. Check the yellow cards and save them.
 5. Press **Open in WhatsApp** or **Open in email**. The text is already there. Choose the person, read it once more, and press send yourself.

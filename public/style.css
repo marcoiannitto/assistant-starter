@@ -1,4 +1,4 @@
-/* v.0.2.0 2026-12-29 | The look. Change the colours in the first block and the whole app follows. */
+/* v.0.3.0 2026-12-29 | The look. Change the colours in the first block and the whole app follows. */
 @font-face { font-family: Atkinson; src: url(/fonts/atkinson-latin-ext.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F; }
 @font-face { font-family: Atkinson; src: url(/fonts/atkinson-latin.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
@@ -149,7 +149,7 @@ body[data-page=chat] #toast { bottom: calc(142px + env(safe-area-inset-bottom));
 .skills li { padding: 1rem 1.1rem; } .skills p { color: var(--soft); } .skills .timed { color: var(--green); font-weight: 600; } .skills .actions { margin-top: .6rem; }
 .plain-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55rem 1rem; min-height: 52px; }
 
-.give { max-width: 760px; } .skills .actions { flex-wrap: nowrap; }
+.give, .tip { max-width: 760px; } .tip { background: var(--yellow-pale); border-left: 6px solid var(--ok-yellow); padding: .7rem 1rem; margin-top: .7rem; } .skills .actions { flex-wrap: nowrap; }
 
 /* settings */
 .settings { max-width: 640px; } .settings h2 { margin-top: 2rem; margin-bottom: .3rem; } .settings ol { padding-left: 1.3rem; } .settings > p { margin-bottom: .8rem; }

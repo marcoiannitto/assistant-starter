@@ -1,6 +1,6 @@
 {
   "name": "my-assistant",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Your own personal assistant: chat, tasks, a planned day, and skills you write yourself.",
   "private": true,
   "type": "module",

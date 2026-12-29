@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
+// v.0.3.0 2026-12-29 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
 import { all, id } from './db.js';
 import { think } from './brain.js';
 import { CORE } from './tools.js';
@@ -8,6 +8,8 @@ import { pluginsOn } from './plugins/index.js';
 import { addDays, hhmm, localNow } from './clock.js';
 
 const MAX_STEPS = 7;
+/** Small models like to decorate. This takes out the decoration, never the words. */
+export const tidy = (t) => t.replace(/(?![\u00a9\u00ae\u2122])\p{Extended_Pictographic}[\ufe0e\ufe0f\u200d]*/gu, '').replace(/\s+[\u2014\u2013]\s+/g, ', ').replace(/^\s*(now )?(here is |this is )?(the|my) (final )?answer\s*:\s*/i, '').replace(/[ \t]{2,}/g, ' ').trim();
 const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const dayName = (d) => DAYS[new Date(`${d}T00:00:00Z`).getUTCDay() || 7];
 
@@ -25,7 +27,9 @@ Works ${p.days.map((d) => DAYS[d].slice(0, 3)).join(', ')}, ${hhmm(p.start)} to 
 ${p.memory.length ? `You remember:\n${p.memory.map((m) => `- ${m}`).join('\n')}\n` : ''}
 HOW YOU WORK
 - Something to do in the message: use add_tasks. One task per action. Never just say you will do it.
-- You propose, the owner decides. Never claim that a task is saved or changed: say it is ready to check.
+- You propose, the owner decides. Never write that a task is added, saved or changed: the owner sees the cards next to your answer.
+- Your answer is only what the owner needs to know. Do not repeat your instructions, do not number your steps, do not report what you did or could not do. No emojis, no check marks.
+- A task must say exactly what to do. When it is not clear what or who, make no task and name the open point in your answer.
 - You cannot send, book, pay or call. When that is needed, make a task or a draft.
 - Dates: use the list of days above. Never invent a date, a name or a fact. If something important is unclear, ask one short question.
 - Before you change or finish a task, look it up with find_tasks. For "what should I do" use see_plan.
@@ -72,6 +76,7 @@ export async function work(env, { message, history = [], outside = false, backgr
     messages.push({ role: 'tools', results });
   }
 
+  text = tidy(text);
   if (!text) text = c.cards.length ? 'Here is what I prepared. Check it and save what is right.' : 'I could not finish this. Try to say it in another way.';
   if (c.cards.length) await env.DB.batch(c.cards.map((x) => insertCard(env, x)));
   // "Do it alone" only counts while you are watching, for your own words, and never for deleting.
