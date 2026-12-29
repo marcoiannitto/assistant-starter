@@ -1,5 +1,5 @@
 # Architecture
-Updated: 2026-12-29 (v.0.3.0)
+Updated: 2026-12-29 (v.0.4.0)
 
 One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 database, Workers AI, static files in `public/`. One hourly timer. One secret: `APP_PASSWORD`.
 
@@ -12,6 +12,8 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 | `src/tools.js` | What the assistant can do |
 | `src/cards.js` | Proposals: save, skip, undo |
 | `src/tasks.js`, `src/profile.js`, `src/skills.js` | Checks and saving of tasks, the owner, skills |
+| `src/connect.js` | Mail and calendar through Composio. The only file that talks to it. GET only |
+| `src/push.js`, `public/sw.js` | Reminders (Web Push, signed with the app's own key, without content) |
 | `src/plugins/*` | One file per plugin: `id, name, about, prompt, tools, routes` |
 | `src/auth.js` | Password, sessions, locking of keys |
 | `src/db.js` | Tables. Made at first start from `STEPS` |
@@ -25,6 +27,15 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 `tasks`, `messages`, `cards`, `prepared`, `skills`, `notes`, `events` (copy of the calendar), `usage` (AI calls per day), `sessions`, `login_fails`, `settings` (key and value: profile, brain, plugins, locked keys and links, daily_limit, schema).
 
 New columns since v.0.2.0: `skills.ask` (what the owner gives, empty = nothing), `prepared.steps` (tools used).
+
+`events.source` (v.0.4.0): `googlecalendar`, `outlook`, or empty for the calendar by link.
+
+## Connections
+1. The owner's own Composio project key is stored locked (`hub_key`). A session (`hub_session`) is made with `POST /tool_router/session`.
+2. Connect button: `POST .../link` gives the login page. Only `https://*.composio.dev` is opened. It comes back to `/?back=connect`.
+3. Reading: `POST .../proxy_execute` with `method: GET` to fixed addresses of Gmail, Google Calendar and Microsoft Graph.
+4. `connected` in `settings` remembers what is logged in. It is refreshed when the Connections page opens.
+5. For tests, `HUB_URL` replaces the address of the service.
 
 ## Addresses
 All under `/api`, all JSON, all behind the login except `/hello` and `/login`. See `routes` in `src/index.js`. Plugin addresses only exist while the plugin is on.
@@ -41,5 +52,6 @@ All under `/api`, all JSON, all behind the login except `/hello` and `/login`. S
 
 ## Limits of the free plan
 - About 10 ms of computing per request: planning a day and reading calendars happen in the browser. Waiting for the AI does not count.
+- 50 database questions and 50 calls to other services per request. One morning needs about 30 and 25.
 - 5 timers per Cloudflare account. This app uses 1.
 - Workers AI: 10,000 neurons a day, shared by the built-in brain and voice.

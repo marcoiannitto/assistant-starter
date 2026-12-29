@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | Calendar: READS your meetings through the private link of your calendar. It cannot change anything there.
+// v.0.4.0 2026-12-29 | Calendar: READS your meetings through the private link of your calendar. It cannot change anything there.
 // The server only passes the calendar file on; the app on your device reads it (public/ics.js) and sends back the next weeks.
 import { all, get, Oops, put } from '../db.js';
 import { lock, unlock } from '../auth.js';
@@ -8,7 +8,7 @@ const MAX_LINKS = 4;
 const links = async (env) => JSON.parse((await unlock(env, 'calendar_links')) || '[]');
 
 export const calendar = {
-  id: 'calendar', name: 'Calendar', about: 'Your meetings appear in your day, and tasks are planned around them. Read only.',
+  id: 'calendar', name: 'Calendar by link', about: 'Only if you do not use Connections: reads your meetings through a private calendar link.',
   prompt: 'The owner\'s calendar is connected, read only. Use see_calendar for meetings. You cannot create, move or cancel meetings: propose a task or a draft instead.',
   tools: [{ name: 'see_calendar', outside: true, description: 'Read the owner\'s meetings between two days.',
     input_schema: { type: 'object', properties: { from: { type: 'string', description: 'YYYY-MM-DD' }, to: { type: 'string', description: 'YYYY-MM-DD' } }, required: ['from', 'to'] },
@@ -34,7 +34,7 @@ export const calendar = {
     },
     'DELETE /calendar/links/:id': async (env, req, body, i) => {
       const list = await links(env); list.splice(Number(i), 1);
-      await env.DB.batch([put(env, 'calendar_links', await lock(env, JSON.stringify(list))), env.DB.prepare('DELETE FROM events')]);
+      await env.DB.batch([put(env, 'calendar_links', await lock(env, JSON.stringify(list))), env.DB.prepare('DELETE FROM events WHERE source IS NULL')]);
       return { ok: true };
     },
     'GET /calendar/file/:id': async (env, req, body, i) => {
@@ -48,7 +48,7 @@ export const calendar = {
       const int = (v) => Math.min(1440, Math.max(0, Math.round(Number(v) || 0)));
       const rows = (Array.isArray(body.events) ? body.events : []).filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.day)).slice(0, 600)
         .map((e) => [String(e.title || 'Busy').slice(0, 200), e.day, int(e.start), int(e.end), e.all_day ? 1 : 0, String(e.place || '').slice(0, 200) || null]);
-      await env.DB.batch([env.DB.prepare('DELETE FROM events'),
+      await env.DB.batch([env.DB.prepare('DELETE FROM events WHERE source IS NULL'),
         env.DB.prepare(`INSERT INTO events (title, day, start_min, end_min, all_day, place) SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]'), json_extract(value,'$[2]'), json_extract(value,'$[3]'), json_extract(value,'$[4]'), json_extract(value,'$[5]') FROM json_each(?)`).bind(JSON.stringify(rows)),
         put(env, 'calendar_read_at', new Date().toISOString())]);
       return { saved: rows.length };

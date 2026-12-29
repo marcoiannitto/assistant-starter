@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
+// v.0.4.0 2026-12-29 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
 // New table or column = add ONE new line at the end of STEPS. Never change or remove an old line: copies in use have already run it.
 const STEPS = [
   `CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT, area TEXT, priority TEXT NOT NULL DEFAULT 'Medium',
@@ -17,6 +17,8 @@ const STEPS = [
   // v.0.2.0: what the owner gives a skill, and what the assistant did for a result
   `ALTER TABLE skills ADD COLUMN ask TEXT`,
   `ALTER TABLE prepared ADD COLUMN steps TEXT`,
+  // v.0.4.0: where a meeting comes from (empty = calendar by link)
+  `ALTER TABLE events ADD COLUMN source TEXT`,
 ];
 
 const ready = new WeakSet(); // databases checked since this server woke up

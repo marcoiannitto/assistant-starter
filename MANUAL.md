@@ -7,6 +7,23 @@
 4. **Check the yellow cards.** Yellow means: it waits for you. Save, change or skip.
 5. **Open Today.** Your tasks now have a place in your day.
 
+## Connect your email and calendar (once, 5 minutes)
+1. Open **More, Connections**.
+2. Make a free account at Composio. This service takes care of the logins. Choose Platform, Settings, API Keys, copy the key and paste it in the app.
+3. Press **Connect** at Gmail, Google Calendar or Outlook, and log in. You come back by yourself.
+4. Press **Check that it works**.
+
+**Good to know**
+- The app only reads. There is no code in it that sends, changes or deletes mail or meetings.
+- Google asks for full access to your mailbox, because this login offers no smaller kind. The login page shows the name Composio.
+- Your mail passes through Composio, and the text goes to the AI brain you chose. For a work account, ask your company first.
+
+## Your day has two moments
+- **Morning:** the assistant puts three things together: your own list, your calendar and new mails that need you. It looks for mails once, one hour before your day starts.
+- **Evening:** one question: "Anything new for tomorrow?" Say it in one sentence. This is what makes the plan complete.
+
+Switch on **More, Reminders** on your phone, so both reach you when the app is closed. On an iPhone, add the app to the Home Screen first.
+
 ## Every day
 - **During the day:** throw everything into the chat. Tick off what is done.
 - **After a meeting:** Skills, **After a meeting**. See below.
@@ -48,7 +65,7 @@ Use it on something real, look at the result, improve the steps. Two or three ro
 | Plugin | What it does | Good to know |
 |---|---|---|
 | Voice | Speak instead of typing | Uses the free daily allowance of Cloudflare. The recording is not stored |
-| Calendar | Shows your meetings and plans around them | Read only. It needs the private link of your calendar. Your company may not allow this, so ask first |
+| Calendar by link | For when you do not use Connections: shows your meetings and plans around them | Read only. It needs the private link of your calendar. Your company may not allow this, so ask first |
 | Meeting notes | Notes become tasks | Paste, type or speak |
 
 The calendar is read again when you open the app, not in between.
@@ -93,11 +110,13 @@ Your copy at GitHub is normal code, and Claude can change it for you.
 | What you see | What to do |
 |---|---|
 | "One thing is missing: a password" | The password is missing or too short. The page tells you where to set it |
-| "Wrong password" and you forgot it | Cloudflare, your assistant, Settings, Variables and secrets, give `APP_PASSWORD` a new value. Then paste your AI key and calendar link again |
+| "Wrong password" and you forgot it | Cloudflare, your assistant, Settings, Variables and secrets, give `APP_PASSWORD` a new value. Then paste your AI key and your connection key again, and switch reminders on again |
 | "Did not accept the key" | Make a new key at the provider and paste it in More, AI brain |
 | "No credit left" | Top up at the provider, or switch to Built-in |
 | "Free AI allowance is used up" | Wait until 00:00 UTC, or choose another brain |
 | WhatsApp or email opens without the text | The text was long, so it is copied. Paste it |
+| "Needs a new login" | More, Connections: disconnect that service and connect it again |
+| No reminder arrives | More, Reminders, Send me a test. Check that your phone allows notifications for the browser |
 | It answers but makes no tasks | Press Test it. If "can use your tools" fails, choose another model |
 | The calendar link does not open | Copy it again. Some companies block it |
 | The microphone does nothing | Allow the microphone for this site in your browser |

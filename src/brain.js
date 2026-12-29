@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | The AI brain. The ONLY file that talks to an AI model, so changing the brain changes nothing else.
+// v.0.4.0 2026-12-29 | The AI brain. The ONLY file that talks to an AI model, so changing the brain changes nothing else.
 // The rest of the app uses one plain format:
 //   ask:    {system, messages, tools: [{name, description, input_schema}]}
 //   answer: {text, calls: [{id, name, args}], used: [in, out], raw}
@@ -121,13 +121,20 @@ const DIALECTS = {
   },
 };
 
-/** One question to the brain. Counts what was used and stops at the owner's daily limit. */
-export async function think(env, question, brain) {
-  const b = brain || await brainOf(env), day = new Date().toISOString().slice(0, 10);
+/** Loads the brain and checks key and daily limit, once for a whole piece of work. */
+export async function wake(env) {
+  const b = await brainOf(env); await allowed(env, b); return b;
+}
+async function allowed(env, b) {
+  const day = new Date().toISOString().slice(0, 10);
   if (b.needsKey && !b.key) throw new Oops(`Your assistant needs a ${b.name} key. Add it in More, AI brain.`, 409);
   const limit = Number(await get(env, 'daily_limit') || 200);
   if (((await one(env, 'SELECT calls FROM usage WHERE day = ?', day))?.calls || 0) >= limit) throw new Oops(`Your assistant reached your own limit of ${limit} AI calls today. You can raise it in More, AI brain.`, 429);
-  const a = await DIALECTS[b.dialect](b, question, env);
+}
+/** One question to the brain. Counts what was used. */
+export async function think(env, question, b, checked = false) {
+  if (!checked) await allowed(env, b);
+  const day = new Date().toISOString().slice(0, 10), a = await DIALECTS[b.dialect](b, question, env);
   await run(env, 'INSERT INTO usage (day, calls, tokens_in, tokens_out) VALUES (?1, 1, ?2, ?3) ON CONFLICT(day) DO UPDATE SET calls = calls + 1, tokens_in = tokens_in + ?2, tokens_out = tokens_out + ?3', day, a.used[0], a.used[1]);
   return a;
 }

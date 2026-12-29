@@ -1,4 +1,4 @@
-// v.0.2.0 2026-12-29 | Cards: what the assistant proposes. You save, change or skip. Nothing happens before that.
+// v.0.4.0 2026-12-29 | Cards: what the assistant proposes. You save, change or skip. Nothing happens before that.
 import { api, button, h, minutes, niceDay, show, toast } from './ui.js';
 import { hhmm } from './planner.js';
 import { areaColour } from './state.js';
@@ -9,7 +9,7 @@ const whenText = (t) => [t.due && niceDay(t.due, today()), t.start != null && `a
 const NAMES = { title: 'Name', detail: 'Details', area: 'Area', priority: 'Priority', due: 'Day', start: 'Time', minutes: 'Time needed', status: 'Status' };
 const value = (k, v) => (v == null ? 'none' : k === 'due' ? niceDay(v, today()) : k === 'start' ? hhmm(v) : k === 'minutes' ? minutes(v) : k === 'status' ? (v === 'done' ? 'Done' : 'Open again') : v);
 
-const DID = { find_tasks: 'read your tasks', see_plan: 'looked at your plan', add_tasks: 'prepared new tasks', change_tasks: 'prepared changes', write_draft: 'wrote a draft', remember: 'noted something to remember', open_skill: 'followed a skill', see_calendar: 'read your calendar', search_notes: 'searched your notes' };
+const DID = { find_tasks: 'read your tasks', see_plan: 'looked at your plan', add_tasks: 'prepared new tasks', change_tasks: 'prepared changes', write_draft: 'wrote a draft', remember: 'noted something to remember', open_skill: 'followed a skill', see_calendar: 'read your calendar', search_notes: 'searched your notes', check_mail: 'looked at your mail', read_mail: 'read a mail' };
 /** Says where a result comes from. `given` = the text you put in. */
 export const did = (steps, given) => { const l = [given && `read your text (${given.trim().split(/\s+/).length} words)`, ...new Set((steps || []).map((s) => DID[s] || s))].filter(Boolean); return l.length ? h('p', { class: 'did' }, `It ${l.join(', ')}.`) : null; };
 

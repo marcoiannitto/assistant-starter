@@ -1,4 +1,4 @@
-// v.0.1.0 2026-12-29 | Starts the app: log in, first setup, then the pages.
+// v.0.4.0 2026-12-29 | Starts the app: log in, first setup, then the pages.
 import { api, button, field, guard, h, show } from './ui.js';
 import { go, on, S } from './state.js';
 import { setup } from './setup.js';
@@ -38,6 +38,9 @@ function frame() {
   return open();
 }
 async function start() {
+  // Back from the login page of Google or Microsoft
+  if (new URLSearchParams(location.search).get('back') === 'connect') history.replaceState(null, '', '/#/more/connect');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   Object.assign(S, await api('/start'));
   if (S.ready) return frame();
   return setup(app, async () => { Object.assign(S, await api('/start')); location.hash = '#/chat'; await frame(); });

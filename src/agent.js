@@ -1,6 +1,7 @@
-// v.0.3.0 2026-12-29 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
+// v.0.4.0 2026-12-29 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
 import { all, id } from './db.js';
-import { think } from './brain.js';
+import { think, wake } from './brain.js';
+import { connectionTools } from './connect.js';
 import { CORE } from './tools.js';
 import { insertCard, saveCard } from './cards.js';
 import { profileOf } from './profile.js';
@@ -45,7 +46,8 @@ ${background ? '- The owner cannot answer you here, so do not ask questions. If 
  * Returns {id, text, cards, steps}. Cards are saved as "waiting".
  */
 export async function work(env, { message, history = [], outside = false, background = false, ref = id() }) {
-  const [profile, plugins, skills] = await Promise.all([profileOf(env), pluginsOn(env), all(env, 'SELECT * FROM skills ORDER BY created_at LIMIT 40')]);
+  const [profile, on, skills, linked, brain] = await Promise.all([profileOf(env), pluginsOn(env), all(env, 'SELECT * FROM skills ORDER BY created_at LIMIT 40'), connectionTools(env), wake(env)]);
+  const plugins = [...linked, ...on];
   const tools = [...CORE.filter((t) => t.name !== 'open_skill' || skills.length), ...plugins.flatMap((p) => p.tools || [])];
   const system = instructions({ profile, now: localNow(profile.timezone), skills, plugins, background });
   const c = { env, ref, profile, skills, cards: [], outside }, steps = [], alone = new Set();
@@ -53,7 +55,7 @@ export async function work(env, { message, history = [], outside = false, backgr
   let text = '';
 
   for (let i = 0; i < MAX_STEPS; i++) {
-    const a = await think(env, { system, messages, tools: tools.map(({ name, description, input_schema }) => ({ name, description, input_schema })) });
+    const a = await think(env, { system, messages, tools: tools.map(({ name, description, input_schema }) => ({ name, description, input_schema })) }, brain, true);
     if (a.text) text = a.text;
     if (!a.calls.length) break;
     messages.push({ role: 'assistant', text: a.text, calls: a.calls, raw: a.raw });

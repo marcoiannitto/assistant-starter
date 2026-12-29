@@ -1,4 +1,4 @@
-// v.0.3.0 2026-12-29 | The server: which address does what. The work itself is in the other files.
+// v.0.4.0 2026-12-29 | The server: which address does what. The work itself is in the other files.
 import * as auth from './auth.js';
 import { all, get, id, one, Oops, prepare, put, run, stamp } from './db.js';
 import { BRAINS, brainOf, exam, models } from './brain.js';
@@ -6,11 +6,13 @@ import { cardsOf, saveCard, skipCard, undoCard } from './cards.js';
 import { cleanTask, getTask, newTask, planInput, updateTask } from './tasks.js';
 import { cleanProfile, EMPTY, profileOf } from './profile.js';
 import { PLUGINS, pluginsOn } from './plugins/index.js';
-import { listSkills, runDue, saveSkill, starterRows, useSkill } from './skills.js';
+import { answerEvening, evening, listSkills, runDue, saveSkill, starterRows, useSkill } from './skills.js';
 import { instructions, work } from './agent.js';
 import { localNow } from './clock.js';
+import * as connect from './connect.js';
+import * as push from './push.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const isUrl = (u) => URL.canParse(u) && (new URL(u).protocol === 'https:' || ['localhost', '127.0.0.1'].includes(new URL(u).hostname));
 
 /** A brain made from what the settings page sends. A key that is not sent again is the saved one. */
@@ -25,6 +27,8 @@ async function draftBrain(env, b) {
 const TABLES = ['tasks', 'messages', 'prepared', 'skills', 'notes'];
 
 const routes = {
+  ...connect.routes,
+  ...push.routes,
   'GET /start': async (env) => {
     const [p, b, on] = await Promise.all([get(env, 'profile', true), brainOf(env), pluginsOn(env)]);
     return { version: VERSION, ready: !!p, profile: p ? { ...EMPTY, ...p } : EMPTY, brain: { id: b.id, name: b.name, model: b.model }, plugins: on.map((x) => x.id) };
@@ -42,10 +46,14 @@ const routes = {
       all(env, "SELECT id, title, area FROM tasks WHERE status = 'done' AND deleted_at IS NULL AND done_at > ? ORDER BY done_at DESC LIMIT 30", new Date(Date.now() - 18 * 3600000).toISOString()),
       one(env, "SELECT (SELECT COUNT(*) FROM messages) AS chats, (SELECT COUNT(*) FROM tasks) AS tasks, (SELECT COUNT(*) FROM skills WHERE id NOT LIKE 'starter-%') AS own, (SELECT COUNT(*) FROM prepared) AS ran, (SELECT COUNT(*) FROM settings WHERE key = 'brain_ok') AS brain")]);
     const cards = await cardsOf(env, prepared.map((x) => x.id));
-    return { ...plan, prepared: prepared.map((x) => ({ ...x, steps: JSON.parse(x.steps || '[]'), cards: cards.filter((c) => c.ref === x.id) })), problem, done, steps: tried };
+    const linked = Object.keys(await connect.connected(env));
+    return { ...plan, evening: await evening(env, p, plan.now), linked, prepared: prepared.map((x) => ({ ...x, steps: JSON.parse(x.steps || '[]'), cards: cards.filter((c) => c.ref === x.id) })), problem, done, steps: tried };
   },
   'POST /prepared/:id/done': async (env, req, b, i) => { await env.DB.batch([env.DB.prepare("UPDATE prepared SET state = 'done' WHERE id = ?").bind(i), env.DB.prepare("UPDATE cards SET state = 'skipped' WHERE ref = ? AND state = 'waiting'").bind(i)]); return { ok: true }; },
   'DELETE /problem': async (env) => { await run(env, "DELETE FROM settings WHERE key = 'last_problem'"); return { ok: true }; },
+
+  'POST /evening': async (env, req, b) => answerEvening(env, b.text),
+  'PUT /evening': async (env, req, b) => { const h = b.hour === 'off' ? 'off' : Number(b.hour); if (h !== 'off' && !(Number.isInteger(h) && h >= 12 && h <= 23)) throw new Oops('Choose an hour between 12:00 and 23:00.'); await put(env, 'evening_hour', String(h)).run(); return { ok: true }; },
 
   // ---------- chat ----------
   'GET /chat': async (env) => {
@@ -111,7 +119,7 @@ const routes = {
   'PUT /limit': async (env, req, b) => { const n = Math.round(Number(b.limit)); if (!(n >= 10 && n <= 5000)) throw new Oops('Choose a number between 10 and 5000.'); await put(env, 'daily_limit', n).run(); return { limit: n }; },
 
   /** Exactly what the AI is told about you and your rules, so nothing is hidden from you. */
-  'GET /instructions': async (env) => { const p = await profileOf(env); return { text: instructions({ profile: p, now: localNow(p.timezone), skills: await all(env, 'SELECT * FROM skills ORDER BY created_at'), plugins: await pluginsOn(env) }) }; },
+  'GET /instructions': async (env) => { const p = await profileOf(env); return { text: instructions({ profile: p, now: localNow(p.timezone), skills: await all(env, 'SELECT * FROM skills ORDER BY created_at'), plugins: [...await connect.connectionTools(env), ...await pluginsOn(env)] }) }; },
 
   // ---------- plugins ----------
   'GET /plugins': async (env) => { const on = (await pluginsOn(env)).map((p) => p.id); return { plugins: PLUGINS.map((p) => ({ id: p.id, name: p.name, about: p.about, on: on.includes(p.id) })) }; },
@@ -138,6 +146,7 @@ const routes = {
   },
   'POST /erase': async (env, req, b) => {
     await auth.checkPassword(env, req, b.password);
+    await connect.forgetHub(env).catch(() => {}); // logs out of mail and calendar as well
     await env.DB.batch([...[...TABLES, 'cards', 'events', 'usage', 'sessions'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("DELETE FROM settings WHERE key != 'schema'")]);
     return { ok: true };
   },

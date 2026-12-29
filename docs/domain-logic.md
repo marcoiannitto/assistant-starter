@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.3.0)
+Updated: 2026-12-29 (v.0.4.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -35,6 +35,12 @@ Updated: 2026-12-29 (v.0.3.0)
 - Without `ask`, it can run at an hour on its days, up to 3 hours later if it failed.
 - The starter skills give no report when there are no tasks. The morning brief runs by itself only with 5 or more open tasks.
 - Copies installed before v.0.2.0 keep their old skills.
+
+## Morning and evening
+- **Morning brief** = plan (own tasks and meetings) + new mails of the last 3 days (at most 12; Gmail without advertising, social and forums). Mails seen once are not given again (`mail_seen`, last 200). Everything it proposes waits for the owner. If mail or calendar fails, the rest still runs and Today shows why.
+- With a connection it runs every working day; without one it waits for 5 open tasks.
+- **Evening question**: working days, from the end of the day or the owner's hour (`evening_hour`), until answered (`evening_done`). Tasks without a day get the next working day.
+- Reminders: morning when the brief is ready, evening once (`evening_asked`). The timer runs at 5 past the hour.
 
 ## Quality rules in the code
 - `notVague` (`src/tools.js`) refuses tasks like "Prepare the items"; the AI has to do better or leave it out.

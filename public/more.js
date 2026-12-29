@@ -1,13 +1,15 @@
-// v.0.1.0 2026-12-29 | More: everything you can set.
+// v.0.4.0 2026-12-29 | More: everything you can set.
 import { api, button, confirmBox, field, guard, h, show, toast } from './ui.js';
 import { go, on, S } from './state.js';
 import { profileParts } from './profile.js';
 import { brainForm } from './brain.js';
 import { syncCalendars } from './today.js';
+import { connections, reminders } from './connect.js';
 
 const PAGES = {
+  connect: ['Connections', 'Your email and calendar', connections], reminders: ['Reminders', 'Morning message and evening question', reminders],
   me: ['About me', 'Your role, your day, your rules', me], alone: ['What it may do alone', 'Ask first, or go ahead', alone], brain: ['AI brain', 'Claude, ChatGPT, Kimi, private or built-in', brain],
-  plugins: ['Plugins', 'Voice, calendar, meeting notes', plugins], memory: ['What it remembers', 'Facts you approved', memory], told: ['What the AI is told', 'The full instructions, nothing hidden', told],
+  plugins: ['Plugins', 'Voice, meeting notes, calendar by link', plugins], memory: ['What it remembers', 'Facts you approved', memory], told: ['What the AI is told', 'The full instructions, nothing hidden', told],
   security: ['Devices', 'Where you are logged in', security], data: ['My data', 'Download, bring back, erase', data],
 };
 const save = async (x) => { S.profile = (await api('/profile', x, 'PUT')).profile; };

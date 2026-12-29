@@ -1,5 +1,5 @@
-// v.0.2.0 2026-12-29 | Today: your day on one sheet, and what the assistant prepared for you.
-import { api, button, guard, h, lines, minutes, niceDay, show, toast } from './ui.js';
+// v.0.4.0 2026-12-29 | Today: your day on one sheet, and what the assistant prepared for you.
+import { api, button, guard, h, lines, mic, minutes, niceDay, show, toast } from './ui.js';
 import { addDays, hhmm, planDays } from './planner.js';
 import { areaColour, go, on, S } from './state.js';
 import { cardList, did } from './cards.js';
@@ -36,11 +36,18 @@ function sheet(d, now, isToday, tasks, redraw) {
     isToday && now.min >= from && now.min <= to && h('div', { class: 'now', css: { top: `${(now.min - from) * PX}px` } }, h('span', null, hhmm(now.min))));
 }
 
+/** The one question of the evening. */
+function eveningBox(redraw) {
+  const box = h('textarea', { rows: 3, placeholder: 'Call the supplier, finish the offer by Thursday', 'aria-label': 'Anything new for tomorrow' });
+  return h('div', { class: 'prepared evening' }, h('h2', null, 'Anything new for tomorrow?'), h('p', { class: 'hint' }, 'What you did not finish today moves to your next free time by itself.'), box,
+    h('div', { class: 'actions' }, button('Add to my list', async (b) => { if (!box.value.trim()) { box.focus(); return; } b.textContent = 'Working on it'; try { await api('/evening', { text: box.value }); redraw(); } finally { b.textContent = 'Add to my list'; } }, 'main'), on('voice') && mic(box), button('Nothing new', async () => { await api('/evening', { text: '' }); toast('Good. Enjoy your evening.'); redraw(); }, 'plain')));
+}
+
 export async function today(root) {
   const redraw = () => guard(() => today(root)), r = await api('/today');
   Object.assign(r, planDays({ ...r, hours: S.profile }));
   const tasks = Object.fromEntries(r.tasks.map((t) => [t.id, t])), d = r.days[chosen] || r.days[0], work = d.items.filter((i) => i.kind !== 'lunch');
-  const s = r.steps, steps = [['Tell it who you are', true, 'more/me'], ['Choose and test the AI brain', s.brain > 0, 'more/brain'], ['Turn a message into tasks', s.chats > 0 && s.tasks > 0, 'chat'], ['Use a skill on a real meeting or email', s.ran > 0, 'skills'], ['Write a skill for your own job', s.own > 0, 'skills']];
+  const s = r.steps, steps = [['Tell it who you are', true, 'more/me'], ['Choose and test the AI brain', s.brain > 0, 'more/brain'], ['Turn a message into tasks', s.chats > 0 && s.tasks > 0, 'chat'], ['Connect your email and calendar', r.linked.length > 0, 'more/connect'], ['Use a skill on a real meeting or email', s.ran > 0, 'skills'], ['Write a skill for your own job', s.own > 0, 'skills']];
   const all = r.events.filter((e) => e.all_day && e.day === d.day);
   show(root,
     h('header', { class: 'page-head' }, h('div', null, h('h1', null, new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })),
@@ -52,11 +59,13 @@ export async function today(root) {
         sheet(d, r.now, d.day === r.now.day, tasks, redraw)),
       h('section', { class: 'side' },
         steps.some((x) => !x[1]) && !localStorage.getItem('hide-steps') && h('div', { class: 'steps' }, h('h2', null, 'Build your assistant'), h('ol', null, steps.map(([t, ok, page], n) => h('li', { class: ok ? 'ok' : '', 'data-n': n + 1 }, ok ? h('span', null, t) : h('button', { type: 'button', class: 'link', onclick: () => go(page) }, t)))), h('button', { type: 'button', class: 'plain small', onclick: () => { localStorage.setItem('hide-steps', '1'); redraw(); } }, 'Hide this list')),
+        r.evening.due && eveningBox(redraw),
         r.problem && h('div', { class: 'warn' }, h('p', null, r.problem), button('OK', async () => { await api('/problem', {}, 'DELETE'); redraw(); }, 'small')),
         r.prepared.map((x) => h('div', { class: 'prepared' }, h('h2', null, x.title), h('p', { class: 'hint' }, `Prepared ${new Date(x.created_at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`), lines(x.text), cardList(x.cards, null), did(x.steps), button('Done with this', async () => { await api(`/prepared/${x.id}/done`, {}); redraw(); }, 'small'))),
         r.clashes.length > 0 && h('div', { class: 'warn' }, h('h2', null, 'At the same time'), r.clashes.map((c) => h('p', null, `${niceDay(c.day, r.now.day)}: ${c.a} and ${c.b}`))),
         r.noRoom.length > 0 && h('div', { class: 'warn' }, h('h2', null, 'Does not fit in 7 days'), h('ul', null, r.noRoom.slice(0, 8).map((n) => h('li', null, h('button', { type: 'button', class: 'link', onclick: () => taskBox(tasks[n.id], redraw) }, n.title), ` needs ${minutes(n.missing)} more`)))),
         r.done.length > 0 && h('details', null, h('summary', null, `${r.done.length} finished`), h('ul', null, r.done.map((t) => h('li', null, t.title)))),
         !r.prepared.length && steps.every((x) => x[1]) && !r.noRoom.length && h('p', { class: 'quiet' }, 'Nothing is waiting for you.'))));
+  if (r.linked.length) api('/connect/sync', {}).then((x) => x.synced && location.hash === '#/today' && redraw()).catch((e) => toast(e.message));
   syncCalendars().then((x) => x && location.hash === '#/today' && redraw()).catch((e) => toast(e.message));
 }

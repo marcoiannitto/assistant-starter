@@ -10,6 +10,8 @@ Updated: 2026-12-29
 | 4 | Voice and microphone on a real iPhone and Android phone | To test |
 | 5 | Outlook and Google calendar links from company accounts | To test |
 | 7 | WhatsApp and email buttons on real phones and company laptops | To test |
+| 8 | Connections with a real Composio account, Gmail, Google Calendar and Outlook (so far only pretend ones) | To test first |
+| 9 | Reminders on a real phone | To test |
 | 6 | Computing time on the free plan | To measure |
 
 ## Ideas
@@ -21,3 +23,4 @@ Second step at login (Face ID or fingerprint), locked downloads, a morning email
 | 2026-12-29 | v.0.1.0 | First version: setup, chat, cards, tasks, day plan, skills, five AI brains, voice, calendar, notes |
 | 2026-12-29 | v.0.2.0 | Skills work on what you give them: After a meeting, Answer an email, Weekly report. Files, Open in WhatsApp, Open in email. The morning brief waits for 5 tasks |
 | 2026-12-29 | v.0.3.0 | Try an example, a hint for too little text, no vague tasks, clean answers, voice on from the start |
+| 2026-12-29 | v.0.4.0 | Connections (Gmail, Google Calendar, Outlook), morning from three inputs, evening question, reminders |

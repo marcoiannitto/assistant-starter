@@ -147,7 +147,7 @@ test('an older copy gets the new columns and keeps its skills', async () => {
   const c = client(), { all, prepare } = await import('../src/db.js');
   await c.env.DB.prepare('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)').run(); await c.env.DB.prepare("INSERT INTO settings VALUES ('schema', '12')").run();
   await c.env.DB.prepare("CREATE TABLE skills (id TEXT PRIMARY KEY, name TEXT NOT NULL, about TEXT NOT NULL, steps TEXT NOT NULL, days TEXT NOT NULL DEFAULT '', hour INTEGER, last_run TEXT, created_at TEXT NOT NULL)").run();
-  await c.env.DB.prepare('CREATE TABLE prepared (id TEXT PRIMARY KEY, title TEXT)').run(); await c.env.DB.prepare("INSERT INTO skills (id, name, about, steps, created_at) VALUES ('starter-1', 'Morning brief', 'a', 'b', 'c')").run();
+  await c.env.DB.prepare('CREATE TABLE prepared (id TEXT PRIMARY KEY, title TEXT)').run(); await c.env.DB.prepare('CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT)').run(); await c.env.DB.prepare("INSERT INTO skills (id, name, about, steps, created_at) VALUES ('starter-1', 'Morning brief', 'a', 'b', 'c')").run();
   await prepare(c.env); const s = await all(c.env, 'SELECT * FROM skills'); assert.equal(s[0].name, 'Morning brief'); assert.equal(s[0].ask, null);
 });
 test('a vague task is refused and the AI can do better', async () => {
