@@ -1,7 +1,7 @@
 # Architecture
-Updated: 2026-12-29 (v.0.5.0)
+Updated: 2026-12-29 (v.0.6.0)
 
-One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 database, Workers AI, static files in `public/`. One hourly timer. One secret: `APP_PASSWORD`.
+One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 database, Workers AI, static files in `public/`. One timer, four times an hour. One secret: `APP_PASSWORD`.
 
 ## Files
 | File | What |
@@ -12,7 +12,8 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 | `src/tools.js` | What the assistant can do |
 | `src/cards.js` | Proposals: save, skip, undo |
 | `src/tasks.js`, `src/profile.js`, `src/skills.js` | Checks and saving of tasks, the owner, skills |
-| `src/flows.js` | Agents: runs one step of a workflow per request |
+| `src/flows.js` | Agents that start with a text: runs one step of a workflow per request |
+| `src/selfrun.js` | Agents that start by themselves: the limits, the log, the schedule |
 | `public/flow.js` | What a workflow is: allowed steps, exact rules, text to copy, examples. Used by the browser and the server |
 | `public/pdf/` | pdf.js 6.5.438 by Mozilla (Apache 2.0), reads PDF files in the browser. Loads only when needed |
 | `src/connect.js` | Mail and calendar through Composio. The only file that talks to it. GET only |
@@ -34,6 +35,10 @@ New columns since v.0.2.0: `skills.ask` (what the owner gives, empty = nothing),
 `events.source` (v.0.4.0): `googlecalendar`, `outlook`, or empty for the calendar by link.
 
 Since v.0.5.0: `agents` (name, about, flow as JSON), `runs` (one use of an agent: copy of the flow, input, at, state, results), `list_rows` (lists filled by agents). `runs` are not in the download; the input is erased at "Done with this", the run after 30 days.
+
+Since v.0.6.0: `agents.state` (`on` = works by itself), `agents.last_run` (the day; with `!` = failed once), `handled` (agent, person, moment). Not in the download.
+
+**Timer** (`wrangler.jsonc`): 5, 20, 35 and 50 past the hour in one trigger. 5 = `runDue` (skills, reminders, cleaning). The others = `runAgents`, one agent each, because one call of the free plan allows 50 requests to outside.
 
 ## Connections
 1. The owner's own Composio project key is stored locked (`hub_key`). A session (`hub_session`) is made with `POST /tool_router/session`.

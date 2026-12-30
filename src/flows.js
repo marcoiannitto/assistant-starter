@@ -1,10 +1,10 @@
-// v.0.5.0 2026-12-29 | Agents: a workflow of a few steps. The page asks for one step at a time, so you see each result, and it waits where you want to be asked.
+// v.0.6.0 2026-12-30 | Agents: a workflow of a few steps. The page asks for one step at a time, so you see each result, and it waits where you want to be asked.
 import { all, id, one, Oops, run, stamp } from './db.js';
 import { think, wake } from './brain.js';
 import { work } from './agent.js';
 import { cardsOf, insertCard, newCard } from './cards.js';
 import { profileOf } from './profile.js';
-import { checkRule, cleanFlow, inText, KINDS, RULES, WORK } from '../public/flow.js';
+import { checkRule, cleanFlow, inText, isSelf, KINDS, RULES, SOURCES, WORK } from '../public/flow.js';
 
 const MAX_TEXT = 40000, MAX_AGENTS = 60;
 const clean = (list) => { try { return cleanFlow(list); } catch (e) { throw new Oops(e.message); } };
@@ -89,6 +89,7 @@ ${GIVEN(r.input)}` });
 
 async function startRun(env, agentId, text) {
   const a = await agent(env, agentId), input = String(text || '').trim();
+  if (isSelf(a.flow)) throw new Oops('This agent starts by itself. Open it and press Work now.');
   if (input.length < 10) throw new Oops('Give it something to work with first.');
   if (input.length > MAX_TEXT) throw new Oops('That is too long for one time. Give only the part it needs.', 413);
   const r = { id: id(), agent_id: a.id, name: a.name, flow: a.flow, input, at: 1, state: 'running', results: [{ state: 'ok', text: `Read your text, ${input.split(/\s+/).length} words.` }], created_at: stamp() };
@@ -135,7 +136,9 @@ async function redo(env, i, from) {
 
 // ---------- from your own words to a workflow ----------
 const STEP = { type: 'object', properties: {
-  type: { type: 'string', enum: Object.keys(KINDS) }, text: { type: 'string', description: 'One short line: what happens here' }, ask: { type: 'string', description: 'start: what the owner gives, e.g. "Paste the invoice, or add the PDF."' },
+  type: { type: 'string', enum: Object.keys(KINDS) }, text: { type: 'string', description: 'One short line: what happens here' }, when: { type: 'string', enum: ['give', 'time'], description: 'start: give = the owner gives a text or file. time = the agent starts by itself' }, days: { type: 'string', description: 'start with time: the days as numbers, 1 = Monday, e.g. "12345"' }, hour: { type: 'integer', description: 'start with time: full hour, 0 to 23' },
+  from: { type: 'string', enum: Object.keys(SOURCES), description: 'get, only when start is time: waiting = mails the owner sent that nobody answered, plan = tasks and calendar' }, wait: { type: 'integer', description: 'get with waiting: how many days without an answer' },
+  ask: { type: 'string', description: 'start: what the owner gives, e.g. "Paste the invoice, or add the PDF."' },
   fields: { type: 'array', items: { type: 'string' }, description: 'get: names of the facts to read, e.g. Supplier' }, rule: { type: 'string', enum: Object.keys(RULES), description: 'check: max and min compare numbers, new = this value is not yet in the list, words = a yes or no question for the AI' },
   field: { type: 'string', description: 'check: which fact, exactly as named in the get step' }, value: { type: 'string', description: 'check: the number, the text, or the name of the list' }, stop: { type: 'boolean', description: 'check: true = stop when it fails, false = go on and mark it' },
   always: { type: 'boolean', description: 'ask: true = always wait, false = only when a check failed or a fact is missing' }, work: { type: 'string', enum: Object.keys(WORK), description: 'do: what it makes' }, list: { type: 'string', description: 'do with work list: name of the list' },
@@ -147,8 +150,10 @@ async function propose(env, text) {
   return fill(env, { system: `You turn a job into a small workflow for a business owner without technical knowledge.
 The kinds of step: start (what comes in, always first), get (read facts from it), check (one rule), ask (wait for the owner), do (make a result).
 - 3 to 7 steps in a straight line, no branches.
+- Two ways to begin. "time": it works by itself on set days, and can only look at mails the owner sent without an answer, and at tasks and calendar. Then: get steps use "from" and no fields, check steps only use "how" (what must be true to go on), and it cannot fill a list. "give": the owner gives a text or a file, get steps read named facts.
+- Choose "time" only when what it needs is in those two places. Otherwise "give".
 - Write a rule for amounts and limits as max or min, not as words.
-- Is money, a promise or a customer involved, put an ask step before the do steps. An ask step is never the last.
+- Is money, a promise or a customer involved, put an ask step before the do steps. With "give" an ask step is never the last.
 - A do step can only add a line to a list, write a draft, make tasks or write a summary. It cannot send, pay or book, and it has no other systems. If the job needs that, make a draft or a task for it.
 - Use only what the owner said. Do not invent limits, names or amounts.
 - Write everything in ${p.language}, in plain words.`, text: `This is my job, make a workflow of it:\n\n${said}`,
@@ -165,9 +170,9 @@ export const routes = {
   'GET /agents': async (env) => ({ agents: (await all(env, 'SELECT * FROM agents ORDER BY created_at')).map(agentOf), runs: await openRuns(env), lists: (await all(env, 'SELECT list, COUNT(*) AS n FROM list_rows WHERE deleted_at IS NULL GROUP BY list ORDER BY list')) }),
   'POST /agents': async (env, req, b) => ({ agent: await saveAgent(env, b) }),
   'POST /agents/propose': async (env, req, b) => propose(env, b.text), // only a proposal on the page, nothing is saved
-  'GET /agents/:id': async (env, req, b, i) => ({ agent: await agent(env, i) }),
+  'GET /agents/:id': async (env, req, b, i) => ({ agent: await agent(env, i), runs: (await all(env, 'SELECT id, state, created_at, results FROM runs WHERE agent_id = ? ORDER BY created_at DESC LIMIT 8', i)).map(({ results, ...r }) => { const x = JSON.parse(results)[0]; return { ...r, made: x?.cards?.length || 0, found: x?.log?.length || 0, trial: !!x?.trial }; }) }),
   'PUT /agents/:id': async (env, req, b, i) => ({ agent: await saveAgent(env, b, i) }),
-  'DELETE /agents/:id': async (env, req, b, i) => { await run(env, 'DELETE FROM agents WHERE id = ?', i); return { ok: true }; },
+  'DELETE /agents/:id': async (env, req, b, i) => { await env.DB.batch([env.DB.prepare('DELETE FROM agents WHERE id = ?').bind(i), env.DB.prepare('DELETE FROM handled WHERE agent_id = ?').bind(i)]); return { ok: true }; },
   'POST /agents/:id/run': async (env, req, b, i) => view(env, await startRun(env, i, b.text)),
   'GET /runs/:id': async (env, req, b, i) => view(env, await row(env, i)),
   'POST /runs/:id/next': async (env, req, b, i) => view(env, await next(env, i)),

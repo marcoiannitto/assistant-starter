@@ -1,4 +1,4 @@
-// v.0.5.0 2026-12-29 | Today: your day on one sheet, and what the assistant prepared for you.
+// v.0.6.0 2026-12-30 | Today: your day on one sheet, and what the assistant prepared for you.
 import { api, button, guard, h, lines, mic, minutes, niceDay, show, toast } from './ui.js';
 import { addDays, hhmm, planDays } from './planner.js';
 import { areaColour, go, on, S } from './state.js';

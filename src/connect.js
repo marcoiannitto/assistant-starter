@@ -1,4 +1,4 @@
-// v.0.4.0 2026-12-29 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
+// v.0.6.0 2026-12-30 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
 // READ ONLY by design: `read` sends GET requests to the few addresses below and nothing else. There is no code here that sends, changes or deletes mail or meetings.
 import { all, get, id, Oops, put } from './db.js';
 import { lock, unlock } from './auth.js';
@@ -103,6 +103,38 @@ export async function mails(env, { search = '', days = 2, max = 12 } = {}) {
     const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 19) + 'Z', fields = 'id,subject,from,receivedDateTime,bodyPreview,inferenceClassification';
     const r = await read(env, 'outlook', word ? `messages?${query({ $search: `"${word}"`, $top: max, $select: fields })}` : `mailFolders/inbox/messages?${query({ $filter: `receivedDateTime ge ${since}`, $orderby: 'receivedDateTime desc', $top: max, $select: fields })}`);
     for (const m of r.value || []) out.push({ id: `outlook:${m.id}`, from: person(`${m.from?.emailAddress?.name || ''} <${m.from?.emailAddress?.address || ''}>`), subject: short(m.subject, 160), at: m.receivedDateTime, start: short(m.bodyPreview, 240) });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+const address = (s) => (/<([^<>\s]+@[^<>\s]+)>/.exec(s) || /([^\s<>,;"]+@[^\s<>,;"]+)/.exec(s) || [])[1]?.toLowerCase() || '', nameOf = (s) => person(String(s).split(',')[0].replace(/<.*/, '')).trim();
+const MACHINE = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|notifications?|calendar-notification)\b/i, REPLY_TO_INVITE = /^(accepted|declined|tentative|tentatively accepted|automatic reply|out of office)\s*:/i;
+/**
+ * Conversations where the last word is mine and nobody answered for `wait` days: [{id, who, name, subject, at, start}].
+ * Decided here from the mailbox itself, not by the AI. At most 10 for each mailbox, newest first.
+ */
+export async function unanswered(env, { wait = 3 } = {}) {
+  const c = await connected(env), out = [], until = Date.now() - wait * 86400000, back = Math.max(14, wait + 11), MAX = 10;
+  const add = (x) => { if (x.who && !MACHINE.test(x.who) && !REPLY_TO_INVITE.test(x.subject)) out.push(x); };
+  if (c.gmail) {
+    const list = (await read(env, 'gmail', `threads?${query({ q: `in:sent older_than:${wait}d newer_than:${back}d`, maxResults: MAX })}`)).threads || [];
+    const all = await Promise.all(list.slice(0, MAX).map((t) => read(env, 'gmail', `threads/${encodeURIComponent(t.id)}?format=metadata&metadataHeaders=To&metadataHeaders=From&metadataHeaders=Subject&fields=${encodeURIComponent('messages(id,internalDate,labelIds,snippet,payload/headers)')}`)));
+    for (const t of all) {
+      const real = (t.messages || []).filter((m) => !m.labelIds?.some((l) => ['DRAFT', 'TRASH'].includes(l))).sort((a, b) => a.internalDate - b.internalDate), m = real.at(-1);
+      if (!m || !m.labelIds?.includes('SENT') || Number(m.internalDate) > until) continue; // they answered, or it is too early
+      const head = (n) => m.payload?.headers?.find((x) => x.name.toLowerCase() === n)?.value || '', who = address(head('to'));
+      if (who !== address(head('from'))) add({ id: `gmail:${m.id}`, who, name: nameOf(head('to')) || who, subject: short(head('subject'), 160), at: new Date(Number(m.internalDate)).toISOString(), start: short(m.snippet, 240) });
+    }
+  }
+  if (c.outlook) {
+    const day = (t) => new Date(t).toISOString().slice(0, 19) + 'Z', seen = new Set();
+    const sent = (await read(env, 'outlook', `mailFolders/sentitems/messages?${query({ $filter: `sentDateTime ge ${day(Date.now() - back * 86400000)} and sentDateTime le ${day(until)}`, $orderby: 'sentDateTime desc', $top: 25, $select: 'id,conversationId,subject,from,toRecipients,sentDateTime,bodyPreview' })}`)).value || [];
+    const mine = sent.filter((m) => m.conversationId && !seen.has(m.conversationId) && seen.add(m.conversationId)).slice(0, MAX);
+    const later = await Promise.all(mine.map((m) => read(env, 'outlook', `messages?${query({ $filter: `conversationId eq '${m.conversationId.replace(/'/g, "''")}'`, $top: 30, $select: 'id,sentDateTime,isDraft' })}`)));
+    mine.forEach((m, i) => {
+      if ((later[i].value || []).some((x) => !x.isDraft && x.id !== m.id && x.sentDateTime > m.sentDateTime)) return;
+      const to = m.toRecipients?.[0]?.emailAddress || {}, who = String(to.address || '').toLowerCase();
+      if (who !== String(m.from?.emailAddress?.address || '').toLowerCase()) add({ id: `outlook:${m.id}`, who, name: person(to.name) || who, subject: short(m.subject, 160), at: m.sentDateTime, start: short(m.bodyPreview, 240) });
+    });
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }

@@ -1,4 +1,4 @@
-// v.0.5.0 2026-12-29 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
+// v.0.6.0 2026-12-30 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
 // New table or column = add ONE new line at the end of STEPS. Never change or remove an old line: copies in use have already run it.
 const STEPS = [
   `CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT, area TEXT, priority TEXT NOT NULL DEFAULT 'Medium',
@@ -24,6 +24,11 @@ const STEPS = [
   `CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, name TEXT NOT NULL, flow TEXT NOT NULL, input TEXT NOT NULL, at INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL, results TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS list_rows (id TEXT PRIMARY KEY, list TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, deleted_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS list_rows_list ON list_rows (list, deleted_at)`,
+  // v.0.6.0: agents that start by themselves (state 'on' = working, last_run = day), and who they already wrote about
+  `ALTER TABLE agents ADD COLUMN state TEXT`,
+  `ALTER TABLE agents ADD COLUMN last_run TEXT`,
+  `CREATE TABLE IF NOT EXISTS handled (agent_id TEXT NOT NULL, who TEXT NOT NULL, at TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS handled_agent ON handled (agent_id, at)`,
 ];
 
 const ready = new WeakSet(); // databases checked since this server woke up

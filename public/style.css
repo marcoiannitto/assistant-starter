@@ -1,4 +1,4 @@
-/* v.0.5.0 2026-12-29 | The look, in the style of TechDel: navy, teal, Roboto. Change the colours in the first block and the whole app follows. */
+/* v.0.6.0 2026-12-30 | The look, in the style of TechDel: navy, teal, Roboto. Change the colours in the first block and the whole app follows. */
 @font-face { font-family: Roboto; src: url(/fonts/roboto.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 :root {
   --navy: #0f2c45; --navy-deep: #0b2236; --bright: #2cc4b1;
@@ -122,7 +122,7 @@ details summary { cursor: pointer; font-weight: 600; padding: .4rem 0; } .side d
 .facts { display: flex; flex-wrap: wrap; gap: 0 .9rem; color: var(--soft); font-size: .93rem; }
 
 /* chat */
-.log { max-width: 720px; display: grid; gap: 1.1rem; padding-bottom: 9rem; }
+.worklog { max-width: 720px; display: grid; gap: 1.1rem; padding-bottom: 9rem; }
 .msg.user { justify-self: end; max-width: 85%; background: var(--main); color: #fff; padding: .65rem .95rem; border-radius: 14px 14px 2px; }
 .msg.assistant { min-width: 0; } .words p + p { margin-top: .6rem; } .words { overflow-wrap: anywhere; }
 .did { color: var(--soft); font-size: .88rem; margin-top: .5rem; }
@@ -180,6 +180,16 @@ body[data-page=chat] #toast { bottom: calc(142px + env(safe-area-inset-bottom));
 .facts-table { display: grid; grid-template-columns: minmax(6.5rem, auto) 1fr; gap: .25rem 1rem; margin: .5rem 0 0; } .facts-table dt { color: var(--soft); } .facts-table dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; } .doubt { color: var(--ribbon); } .doubt span { font-weight: 400; }
 .doubts { padding-left: 1.2rem; margin: .4rem 0 .6rem; }
 .table { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .6rem .9rem; vertical-align: middle; } th { color: var(--soft); font-weight: 600; white-space: nowrap; } td { border-top: 1px solid var(--rule); min-width: 7rem; }
+
+/* two sides: the workflow, and the instructions it becomes. On a phone they are two tabs */
+.tabs { display: flex; gap: .5rem; margin-bottom: 1rem; } .tabs button { flex: 1; } .tabs button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.two .right { display: none; } .two.show-paper .right { display: block; } .two.show-paper .left { display: none; }
+.paper { background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: var(--r); padding: .9rem 1.1rem; margin-top: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .97rem; }
+.paper p { padding: .3rem .5rem; margin: 0 -.5rem; border-radius: 6px; } .paper p + p { margin-top: .35rem; } .paper .lit { background: var(--main-pale); box-shadow: inset 3px 0 0 var(--main); }
+.guards { margin-top: 1.4rem; } .guards ul { padding-left: 1.2rem; margin-top: .5rem; } .guards li { margin-top: .4rem; } .guards input { width: 4.2rem; display: inline-block; padding: .3rem .5rem; min-height: 0; }
+.prepared.on { border-top-color: var(--main); } details summary { cursor: pointer; font-weight: 600; }
+.worklog { list-style: none; padding: 0; margin-top: .8rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); } .worklog li { padding: .8rem 1.1rem; border-left: 5px solid var(--edge); } .worklog li:first-child { border-top-left-radius: var(--r); } .worklog li:last-child { border-bottom-left-radius: var(--r); } .worklog li + li { border-top: 1px solid var(--rule); } .worklog .hint { display: block; } .worklog .made { border-left-color: var(--main); } .worklog .none, .worklog .app { border-left-color: var(--ok-yellow); }
+@media (min-width: 1100px) { .tabs { display: none; } .two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.2rem; align-items: start; } .two .right, .two.show-paper .right, .two.show-paper .left { display: block; } .two .right { position: sticky; top: 1.2rem; max-height: calc(100dvh - 7rem); overflow-y: auto; } }
 
 /* settings */
 .settings { max-width: 640px; } .settings h2 { margin-top: 2rem; margin-bottom: .3rem; } .settings ol { padding-left: 1.3rem; } .settings > p { margin-bottom: .8rem; }

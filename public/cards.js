@@ -1,4 +1,4 @@
-// v.0.5.0 2026-12-29 | Cards: what the assistant proposes. You save, change or skip. Nothing happens before that.
+// v.0.6.0 2026-12-30 | Cards: what the assistant proposes. You save, change or skip. Nothing happens before that.
 import { api, button, dialog, field, h, minutes, niceDay, show, toast } from './ui.js';
 import { hhmm } from './planner.js';
 import { areaColour } from './state.js';
@@ -21,7 +21,7 @@ function openIn(name, link, short, text) {
 }
 function draftButtons(d) {
   const t = encodeURIComponent(d.text), s = encodeURIComponent(d.subject || d.title);
-  const wa = openIn('WhatsApp', `https://wa.me/?text=${t}`, 'https://wa.me/', d.text), mail = openIn('email', `mailto:?subject=${s}&body=${encodeURIComponent(d.text.replace(/\r?\n/g, '\r\n'))}`, `mailto:?subject=${s}`, d.text);
+  const wa = openIn('WhatsApp', `https://wa.me/?text=${t}`, 'https://wa.me/', d.text), to = d.to ? encodeURIComponent(d.to).replace(/%40/g, '@') : '', mail = openIn('email', `mailto:${to}?subject=${s}&body=${encodeURIComponent(d.text.replace(/\r?\n/g, '\r\n'))}`, `mailto:${to}?subject=${s}`, d.text);
   const list = d.kind === 'email' ? [mail, wa] : [wa, mail]; list[0].classList.add('main');
   return [...list, button('Copy text', async () => { await navigator.clipboard.writeText(d.text); toast('Copied. You send it yourself.'); }, 'plain small')];
 }
@@ -39,7 +39,7 @@ export function cardList(cards, changed) {
   const act = async (c, what, edits) => { Object.assign(c, (await api(`/cards/${c.id}/${what}`, edits ? { edits } : {})).card); draw(); changed?.(); };
   const one = (c) => {
     const d = c.data, state = c.state;
-    if (c.kind === 'draft') return h('article', { class: 'card draft' }, h('h3', null, d.title), d.subject && h('p', { class: 'hint' }, `Subject: ${d.subject}`), h('div', { class: 'draft-text' }, d.text), h('div', { class: 'actions' }, draftButtons(d)));
+    if (c.kind === 'draft') return h('article', { class: 'card draft' }, h('h3', null, d.title), d.to && h('p', { class: 'hint' }, `To: ${d.to}`), d.subject && h('p', { class: 'hint' }, `Subject: ${d.subject}`), h('div', { class: 'draft-text' }, d.text), h('div', { class: 'actions' }, draftButtons(d)));
     const [verb, title, body] = c.kind === 'add_task' ? ['New task', d.title, [d.detail && h('p', null, d.detail), h('p', { class: 'facts' }, [d.area, whenText(d) || 'No date', minutes(d.minutes), d.priority !== 'Medium' && `${d.priority} priority`].filter(Boolean).map((x) => h('span', null, x)))]]
       : c.kind === 'change_task' ? ['Change', d.title, h('p', { class: 'facts' }, Object.entries(d.change).map(([k, v]) => h('span', null, `${NAMES[k]}: ${value(k, v)}`)))]
         : c.kind === 'add_row' ? ['New line', d.list, h('dl', { class: 'facts-table' }, Object.entries(d.values).map(([k, v]) => [h('dt', null, k), h('dd', null, v || 'empty')]))]

@@ -1,4 +1,4 @@
-// v.0.5.0 2026-12-29 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
+// v.0.6.0 2026-12-30 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
 import { all, id } from './db.js';
 import { think, wake } from './brain.js';
 import { connectionTools } from './connect.js';
@@ -44,18 +44,19 @@ ${background ? '- The owner cannot answer you here, so do not ask questions. If 
  * Does one piece of work.
  * history: earlier messages [{role, text}]. outside: the text comes from somebody else. background: nobody is watching.
  * only: the names of the tools it may use, for one step of a workflow. Then it gets nothing else: no skills, no plugins, no mail.
+ * extra: tools of the caller, next to `only`. turns: how often it may think.
  * Returns {id, text, cards, steps}. Cards are saved as "waiting".
  */
-export async function work(env, { message, history = [], outside = false, background = false, ref = id(), only }) {
+export async function work(env, { message, history = [], outside = false, background = false, ref = id(), only, extra = [], turns = MAX_STEPS }) {
   const [profile, on, skills, linked, brain] = await Promise.all([profileOf(env), only ? [] : pluginsOn(env), only ? [] : all(env, 'SELECT * FROM skills ORDER BY created_at LIMIT 40'), only ? [] : connectionTools(env), wake(env)]);
   const plugins = [...linked, ...on];
-  const tools = [...CORE.filter((t) => (only ? only.includes(t.name) : t.name !== 'open_skill' || skills.length)), ...plugins.flatMap((p) => p.tools || [])];
+  const tools = [...CORE.filter((t) => (only ? only.includes(t.name) : t.name !== 'open_skill' || skills.length)), ...plugins.flatMap((p) => p.tools || []), ...extra];
   const system = instructions({ profile, now: localNow(profile.timezone), skills, plugins, background });
   const c = { env, ref, profile, skills, cards: [], outside }, steps = [], alone = new Set();
   const messages = [...history, { role: 'user', text: message }];
   let text = '';
 
-  for (let i = 0; i < MAX_STEPS; i++) {
+  for (let i = 0; i < turns; i++) {
     const a = await think(env, { system, messages, tools: tools.map(({ name, description, input_schema }) => ({ name, description, input_schema })) }, brain, true);
     if (a.text) text = a.text;
     if (!a.calls.length) break;

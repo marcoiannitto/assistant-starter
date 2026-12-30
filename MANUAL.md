@@ -48,35 +48,41 @@ In **More, What it may do alone** you decide. At the start it asks before every 
 In **More, What the AI is told** you read every word it is told about you.
 
 ## Build an agent
-An agent does a whole job in steps, from top to bottom. There are five kinds of step:
+You draw how a job is done, step by step. The app turns your workflow into **instructions for the AI**, and the agent follows them. Change a step and you see the instructions change next to it.
 
 | Step | What it does | Example |
 |---|---|---|
-| **Start** | What comes in | An invoice |
-| **Get** | Reads the facts it needs | Supplier, number, total |
-| **Check** | Tests one rule | Is the total at most 1,000? |
-| **Ask me** | Waits for your yes | Only when something is not right |
-| **Do** | Prepares the result | A line in my list, a reply, a task |
+| **Start** | What sets it off | Every weekday at 8:00 |
+| **Get** | Where it looks | Mails I sent that nobody answered |
+| **Check** | What must be true | Do I need an answer? |
+| **Do** | What it makes | A short, friendly reminder |
+| **Ask me** | Where you decide | Before it goes out |
 
 **First, see one work**
-1. Open **Agents**, choose **Invoice check**, read the steps, press **Save agent**.
-2. Press **Try an example**, then **Start**. The example is over the limit, so it stops and asks you.
-3. Press **Yes, go on**. Save the yellow line and look at the reply.
-4. Start the same example again. It sees that it had this invoice before, and stops.
+1. Open **Agents**, choose **Follow-up**. Read the steps and the instructions, press **Save agent**.
+2. Press **Practise with example mails**. This needs no connected mailbox.
+3. Look at the drafts, and below them at **What it did, and why**. Every mail has a reason.
+4. Was a choice wrong? Press **Change the workflow**, make the words of that step clearer, and try again. That is how you teach an agent.
 
-**Then build your own**
-1. Press **Build an agent** and tell it the job as you would tell a new colleague.
-2. Read the steps. Change what is not right, add or remove one. At most 8 steps.
-3. Use it on something real. Is one result wrong, press **Change this step**. It goes on from there, you do not start again.
+**Then on your own mail**
+1. Connect your email in **More, Connections**.
+2. Press **Work now**. This is a trial: it remembers nobody, so you can repeat it.
+3. Good enough? Press **Let it work by itself**. It starts within the hour you chose, also when your phone and laptop are off, and reminds you when something is ready.
+
+**Limits that the app keeps, not the AI**
+- It cannot send, pay or delete anything. You open the draft in your own mail program and press send.
+- At most your number of results each time, one for each person, and not the same person again within your number of days.
+- Who did not answer is decided from your mailbox. The address comes from there as well, never from the AI.
 
 **Good to know**
-- The computer checks numbers, limits and double entries, not the AI. A yes or no question in words is judged by the AI, so it can be wrong.
-- Every fact is looked up in your text. What the AI may have made up is marked, and the agent asks you.
-- Now you start it yourself, with a text or a file. A scan or photo has no text, so type the important lines.
-- The text you give goes to your AI brain. It stays in your app until you press **Done with this**, at most 30 days.
-- It is a helper, not your bookkeeping. Check amounts before you pay.
+- It looks at the 10 newest conversations of each mailbox without an answer. Someone who answered by phone or WhatsApp is still in the list.
+- The draft opens as a new email, not inside the old conversation.
+- What the AI reads goes to the AI brain you chose. The log with names and subjects stays 30 days in your app.
 
-**When you need more:** press **Copy my workflow**. You get all steps as text, to build the same in a bigger tool such as n8n, or to give to your IT team. Do that when the job needs branches, has to write into a company system, or is used by a whole team.
+**Agents that start when you give them something**
+Choose **When I give it something** in the Start step. Try **Invoice check**: it reads a text or PDF, the computer checks the amount and double entries, it asks you when something is not right, and it prepares a line for your list and a reply. Every step shows its result, and with **Change this step** it goes on from there. A scan or photo has no text, so type the important lines. It is a helper, not your bookkeeping: check amounts before you pay.
+
+**When you need more:** press **Copy** at the instructions to use them in ChatGPT, Claude or another tool, or **Copy my workflow** for all steps as text, to build the same in n8n or to give to your IT team. Do that when the job needs branches, has to write into a company system, or is used by a whole team.
 
 ## Write a skill
 Is one step enough, write a skill instead of an agent.

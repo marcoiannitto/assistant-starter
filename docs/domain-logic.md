@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.5.0)
+Updated: 2026-12-29 (v.0.6.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -43,6 +43,22 @@ A straight line of 2 to 8 steps: `start`, `get`, `check`, `ask`, `do`. `cleanFlo
 - States: `running, asking, stopped, done, closed`.
 - `redo` goes on from a changed step. Not possible after something from that part was saved.
 - `propose` turns the owner's words into a workflow. It is not saved until the owner saves it.
+
+### From workflow to instructions
+`instructionParts` in `public/flow.js` turns the steps into text. Each part knows its step, so the page can light up the line. An agent that starts by itself gets exactly this text, then the information of the day between `<given>` marks. An agent that starts with a text gets it step by step.
+
+### Agents that start by themselves (`start.when = 'time'`)
+| Rule | Where |
+|---|---|
+| Who did not answer: my mail is the last one, older than `wait` days, no machines, no invitations | `unanswered` in `src/connect.js` |
+| Not the same person within `again` days: the AI does not see them | `workOnce`, table `handled` |
+| One draft for each person, at most `max` results | tool `write_draft` in `src/selfrun.js` |
+| The address comes from the mailbox | same tool |
+| Every mail gets a line in the log: `made`, `left` (by the AI), `app` (by a limit), `none` (the AI said nothing) | `results[0].log` of the run |
+
+- A trial (**Work now**, **Practise**) remembers nobody. Practice uses `PRACTICE`, with one trick mail on purpose.
+- Starts from its hour up to 3 hours later, once a day. One more try after a problem, then the owner is told.
+- Nothing made and nothing to say: the run is closed at once and does not disturb.
 
 ## Skills
 `name, about (when to use), ask (what the owner gives), steps, days, hour`.

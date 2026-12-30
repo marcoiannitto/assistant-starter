@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { checkRule, cleanFlow, EXAMPLES, flowText, inText, toNumber } from '../public/flow.js';
 import { client, ME, say, script, use } from './fake.js';
 
-const [inv] = EXAMPLES, TEXT = inv.sample;
+const inv = EXAMPLES.find((e) => e.key === 'invoice'), TEXT = inv.sample;
 const FACTS = { f1: 'Northline Packaging Pte Ltd', f2: 'NP-2047', f3: '12 January 2027', f4: '11 February 2027', f5: 'SGD 1,249.14' };
 const draft = () => use('write_draft', { title: 'Reply', text: 'We received NP-2047.', kind: 'email' });
 const fresh = async (...answers) => {

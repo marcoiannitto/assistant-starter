@@ -1,4 +1,4 @@
-// v.0.5.0 2026-12-29 | The server: which address does what. The work itself is in the other files.
+// v.0.6.0 2026-12-30 | The server: which address does what. The work itself is in the other files.
 import * as auth from './auth.js';
 import { all, get, id, one, Oops, prepare, put, run, stamp } from './db.js';
 import { BRAINS, brainOf, exam, models } from './brain.js';
@@ -10,10 +10,11 @@ import { answerEvening, evening, listSkills, runDue, saveSkill, starterRows, use
 import { instructions, work } from './agent.js';
 import { localNow } from './clock.js';
 import * as flows from './flows.js';
+import * as selfrun from './selfrun.js';
 import * as connect from './connect.js';
 import * as push from './push.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const isUrl = (u) => URL.canParse(u) && (new URL(u).protocol === 'https:' || ['localhost', '127.0.0.1'].includes(new URL(u).hostname));
 
 /** A brain made from what the settings page sends. A key that is not sent again is the saved one. */
@@ -31,6 +32,7 @@ const routes = {
   ...connect.routes,
   ...push.routes,
   ...flows.routes,
+  ...selfrun.routes,
   'GET /start': async (env) => {
     const [p, b, on] = await Promise.all([get(env, 'profile', true), brainOf(env), pluginsOn(env)]);
     return { version: VERSION, ready: !!p, profile: p ? { ...EMPTY, ...p } : EMPTY, brain: { id: b.id, name: b.name, model: b.model }, plugins: on.map((x) => x.id) };
@@ -149,7 +151,7 @@ const routes = {
   'POST /erase': async (env, req, b) => {
     await auth.checkPassword(env, req, b.password);
     await connect.forgetHub(env).catch(() => {}); // logs out of mail and calendar as well
-    await env.DB.batch([...[...TABLES, 'cards', 'runs', 'events', 'usage', 'sessions'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("DELETE FROM settings WHERE key != 'schema'")]);
+    await env.DB.batch([...[...TABLES, 'cards', 'runs', 'handled', 'events', 'usage', 'sessions'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("DELETE FROM settings WHERE key != 'schema'")]);
     return { ok: true };
   },
 };
@@ -196,5 +198,9 @@ export default {
       return json({ error: 'Something went wrong. Try again.' }, 500);
     }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(prepare(env).then(() => runDue(env)).then((n) => n && console.log('skills run', n))); },
+  async scheduled(event, env, ctx) { 
+    // 5 past: skills, reminders and cleaning up. 20, 35 and 50 past: one agent each, so every one has the whole server call for itself.
+    const agents = new Date(event.scheduledTime).getUTCMinutes() >= 15;
+    ctx.waitUntil(prepare(env).then(() => (agents ? selfrun.runAgents(env) : runDue(env))).then((n) => n && console.log(agents ? 'agent worked' : 'skills run', n)));
+  },
 };
