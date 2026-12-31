@@ -1,4 +1,4 @@
-// v.0.6.1 2026-12-31 | The server: which address does what. The work itself is in the other files.
+// v.0.7.0 2026-12-31 | The server: which address does what. The work itself is in the other files.
 import * as auth from './auth.js';
 import { all, get, id, one, Oops, prepare, put, run, stamp } from './db.js';
 import { BRAINS, brainOf, exam, models } from './brain.js';
@@ -14,7 +14,7 @@ import * as selfrun from './selfrun.js';
 import * as connect from './connect.js';
 import * as push from './push.js';
 
-const VERSION = '0.6.1';
+const VERSION = '0.7.0';
 const isUrl = (u) => URL.canParse(u) && (new URL(u).protocol === 'https:' || ['localhost', '127.0.0.1'].includes(new URL(u).hostname));
 
 /** A brain made from what the settings page sends. A key that is not sent again is the saved one. */

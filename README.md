@@ -27,7 +27,7 @@ Then answer four short questions, and start. The [manual](MANUAL.md) explains th
 | **Today** | Your day on one sheet, planned around what is fixed |
 | **Connections** | Gmail, Outlook and your calendar. Log in once, read only |
 | **Reminders** | Your day in the morning, one question in the evening |
-| **Agents** | You draw a job as a workflow, the app turns it into instructions, the agent follows them. It can start by itself at a set time. Three examples are ready, build your own in plain words |
+| **Agents** | You draw a job as a workflow, the app turns it into instructions, the agent follows them. It can read your unread emails, start with a button or by itself at a set time. Four examples are ready, build your own in plain words |
 | **Skills** | One job in one go: you give it notes or an email, you get tasks and a reply |
 | **Lists** | What your agents write down, after your OK. Download for Excel |
 | **Plugins** | Voice is on. Meeting notes when you want them |

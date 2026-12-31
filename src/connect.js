@@ -1,4 +1,4 @@
-// v.0.6.1 2026-12-31 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
+// v.0.7.0 2026-12-31 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
 // READ ONLY by design: `read` sends GET requests to the few addresses below and nothing else. There is no code here that sends, changes or deletes mail or meetings.
 import { all, get, id, Oops, put } from './db.js';
 import { lock, unlock } from './auth.js';
@@ -88,10 +88,10 @@ const person = (s) => String(s || '').replace(/"/g, '').slice(0, 100), short = (
 const query = (o) => Object.entries(o).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
 
 /** Newest mails: [{id, from, subject, at, start}]. Without a search: the inbox of the last days, without advertising. */
-export async function mails(env, { search = '', days = 2, max = 12 } = {}) {
+export async function mails(env, { search = '', days = 2, max = 12, unread = false } = {}) {
   const c = await connected(env), out = [], word = String(search).replace(/["\\]/g, ' ').trim().slice(0, 80);
   if (c.gmail) {
-    const q = word || `in:inbox newer_than:${days}d -from:me -category:promotions -category:social -category:forums`;
+    const q = word || `in:inbox ${unread ? 'is:unread' : `newer_than:${days}d`} -from:me -category:promotions -category:social -category:forums`;
     const list = (await read(env, 'gmail', `messages?${query({ q, maxResults: max })}`)).messages || [];
     const one = (m) => read(env, 'gmail', `messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&fields=${encodeURIComponent('id,internalDate,snippet,payload/headers')}`);
     for (const m of await Promise.all(list.slice(0, max).map(one))) {
@@ -101,13 +101,16 @@ export async function mails(env, { search = '', days = 2, max = 12 } = {}) {
   }
   if (c.outlook) {
     const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 19) + 'Z', fields = 'id,subject,from,receivedDateTime,bodyPreview,inferenceClassification';
-    const r = await read(env, 'outlook', word ? `messages?${query({ $search: `"${word}"`, $top: max, $select: fields })}` : `mailFolders/inbox/messages?${query({ $filter: `receivedDateTime ge ${since}`, $orderby: 'receivedDateTime desc', $top: max, $select: fields })}`);
+    const r = await read(env, 'outlook', word ? `messages?${query({ $search: `"${word}"`, $top: max, $select: fields })}` : `mailFolders/inbox/messages?${query({ $filter: unread ? 'receivedDateTime ge 2000-01-01T00:00:00Z and isRead eq false' : `receivedDateTime ge ${since}`, $orderby: 'receivedDateTime desc', $top: max, $select: fields })}`);
     for (const m of r.value || []) out.push({ id: `outlook:${m.id}`, from: person(`${m.from?.emailAddress?.name || ''} <${m.from?.emailAddress?.address || ''}>`), subject: short(m.subject, 160), at: m.receivedDateTime, start: short(m.bodyPreview, 240) });
   }
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 const address = (s) => (/<([^<>\s]+@[^<>\s]+)>/.exec(s) || /([^\s<>,;"]+@[^\s<>,;"]+)/.exec(s) || [])[1]?.toLowerCase() || '', nameOf = (s) => person(String(s).split(',')[0].replace(/<.*/, '')).trim();
 const MACHINE = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|notifications?|calendar-notification)\b/i, REPLY_TO_INVITE = /^(accepted|declined|tentative|tentatively accepted|automatic reply|out of office)\s*:/i;
+/** The newest unread mails, whatever their age: [{id, who, name, subject, at, start}]. Reading them here does not mark them as read. */
+export const unreadMails = async (env, max) => (await mails(env, { unread: true, max })).slice(0, max).map(({ from, ...m }) => ({ ...m, who: address(from), name: nameOf(from) || address(from) }));
+export const isMachine = (who) => MACHINE.test(who);
 /**
  * Conversations where the last word is mine and nobody answered for `wait` days: [{id, who, name, subject, at, start}].
  * Decided here from the mailbox itself, not by the AI. At most 10 for each mailbox, newest first.
@@ -211,6 +214,7 @@ export async function connectionTools(env) {
     { name: 'read_mail', outside: true, description: 'Read the full text of one mail.', input_schema: { type: 'object', properties: { id: str('The id between [ ] from check_mail') }, required: ['id'] },
       async run(x, a) { x.mailsRead = (x.mailsRead || 0) + 1; if (x.mailsRead > 4) throw new Oops('You read enough mails for one time. Work with what you have.'); return await readMail(x.env, String(a.id || '').replace(/[[\]]/g, '')) || 'This mail has no text.'; } });
   }
+  else prompt.push('No mailbox is connected. When the owner asks about their mails, do not ask them to paste anything. Say that you cannot see the mailbox yet, and that they can connect it in More, Connections.');
   if (cal) prompt.push('The owner\'s calendar is connected, read only. Meetings are in see_plan. You cannot create, move or cancel meetings.');
   return prompt.length ? [{ prompt: prompt.join('\n- '), tools }] : [];
 }

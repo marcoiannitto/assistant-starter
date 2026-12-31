@@ -20,7 +20,7 @@ Updated: 2026-12-29
 | 11 | Two windows on the same run at the same moment can make a card twice | Known, small |
 
 ## Ideas
-More places to look: new mails, meetings (Morning planner, Meeting prep, Inbox sorter). Read scans and photos. Second step at login (Face ID or fingerprint), locked downloads, a morning email, Zoom plugin.
+More places to look: meetings (Morning planner, Meeting prep). Read scans and photos. Second step at login (Face ID or fingerprint), locked downloads, a morning email, Zoom plugin.
 
 ## Releases
 | Date | Version | What |
@@ -29,6 +29,7 @@ More places to look: new mails, meetings (Morning planner, Meeting prep, Inbox s
 | 2026-12-29 | v.0.2.0 | Skills work on what you give them: After a meeting, Answer an email, Weekly report. Files, Open in WhatsApp, Open in email. The morning brief waits for 5 tasks |
 | 2026-12-29 | v.0.3.0 | Try an example, a hint for too little text, no vague tasks, clean answers, voice on from the start |
 | 2026-12-29 | v.0.4.0 | Connections (Gmail, Google Calendar, Outlook), morning from three inputs, evening question, reminders |
+| 2026-12-31 | v.0.7.0 | Agents read unread emails, start with a button, overview with what needs action. A workflow that would wait for a pasted text for ever is noticed. Chat says how to connect the mailbox |
 | 2026-12-31 | v.0.6.1 | Fix: a finished login showed as not connected. The app read the status from a wrong field, and the pretend service in the tests had the same mistake. All calls compared with @composio/client 2.7.0 |
 | 2026-12-30 | v.0.6.0 | A workflow becomes instructions, live next to the blocks. Agents that start by themselves, first one: Follow-up. Limits in code, practice mailbox, log with reasons |
 | 2026-12-29 | v.0.5.0 | Agents: build a workflow in steps, run it, change one step, copy it as text. Lists, PDF files, new look (TechDel colours and font) |

@@ -1,5 +1,5 @@
 # Architecture
-Updated: 2026-12-29 (v.0.6.0)
+Updated: 2026-12-29 (v.0.7.0)
 
 One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 database, Workers AI, static files in `public/`. One timer, four times an hour. One secret: `APP_PASSWORD`.
 
@@ -13,7 +13,7 @@ One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 da
 | `src/cards.js` | Proposals: save, skip, undo |
 | `src/tasks.js`, `src/profile.js`, `src/skills.js` | Checks and saving of tasks, the owner, skills |
 | `src/flows.js` | Agents that start with a text: runs one step of a workflow per request |
-| `src/selfrun.js` | Agents that start by themselves: the limits, the log, the schedule |
+| `src/selfrun.js` | Agents that get their own information, by button or by themselves: the limits, the log, the schedule |
 | `public/flow.js` | What a workflow is: allowed steps, exact rules, text to copy, examples. Used by the browser and the server |
 | `public/pdf/` | pdf.js 6.5.438 by Mozilla (Apache 2.0), reads PDF files in the browser. Loads only when needed |
 | `src/connect.js` | Mail and calendar through Composio. The only file that talks to it. GET only |

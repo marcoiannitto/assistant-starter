@@ -52,13 +52,20 @@ You draw how a job is done, step by step. The app turns your workflow into **ins
 
 | Step | What it does | Example |
 |---|---|---|
-| **Start** | What sets it off | Every weekday at 8:00 |
-| **Get** | Where it looks | Mails I sent that nobody answered |
+| **Start** | What sets it off | When I press the button, or every weekday at 8:00 |
+| **Get** | Where it looks | Unread emails in my inbox, or mails I sent that nobody answered |
 | **Check** | What must be true | Do I need an answer? |
 | **Do** | What it makes | A short, friendly reminder |
 | **Ask me** | Where you decide | Before it goes out |
 
-**First, see one work**
+**The easiest first agent: your inbox**
+1. Open **Agents**, choose **Inbox overview**, press **Save agent**.
+2. Press **Practise with example mails**, or **Work now** when your mailbox is connected.
+3. **Needs action** is at the top, with what you must do. It reads at most 15 unread emails, without advertising and social media. Your emails stay unread.
+
+Does your agent ask you to paste something, although it should read your mailbox? Press **Let it read my mailbox** on its page.
+
+**An agent that works while you are away**
 1. Open **Agents**, choose **Follow-up**. Read the steps and the instructions, press **Save agent**.
 2. Press **Practise with example mails**. This needs no connected mailbox.
 3. Look at the drafts, and below them at **What it did, and why**. Every mail has a reason.

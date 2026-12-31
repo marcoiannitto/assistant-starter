@@ -1,10 +1,10 @@
-// v.0.6.0 2026-12-30 | Agents: a workflow of a few steps. The page asks for one step at a time, so you see each result, and it waits where you want to be asked.
+// v.0.7.0 2026-12-31 | Agents: a workflow of a few steps. The page asks for one step at a time, so you see each result, and it waits where you want to be asked.
 import { all, id, one, Oops, run, stamp } from './db.js';
 import { think, wake } from './brain.js';
 import { work } from './agent.js';
 import { cardsOf, insertCard, newCard } from './cards.js';
 import { profileOf } from './profile.js';
-import { checkRule, cleanFlow, inText, isSelf, KINDS, RULES, SOURCES, WORK } from '../public/flow.js';
+import { checkRule, cleanFlow, inText, isSelf, KINDS, RULES, SOURCES, useMailbox, wantsMail, WORK } from '../public/flow.js';
 
 const MAX_TEXT = 40000, MAX_AGENTS = 60;
 const clean = (list) => { try { return cleanFlow(list); } catch (e) { throw new Oops(e.message); } };
@@ -89,7 +89,7 @@ ${GIVEN(r.input)}` });
 
 async function startRun(env, agentId, text) {
   const a = await agent(env, agentId), input = String(text || '').trim();
-  if (isSelf(a.flow)) throw new Oops('This agent starts by itself. Open it and press Work now.');
+  if (isSelf(a.flow)) throw new Oops('This agent looks for its own information. Open it and press Work now.');
   if (input.length < 10) throw new Oops('Give it something to work with first.');
   if (input.length > MAX_TEXT) throw new Oops('That is too long for one time. Give only the part it needs.', 413);
   const r = { id: id(), agent_id: a.id, name: a.name, flow: a.flow, input, at: 1, state: 'running', results: [{ state: 'ok', text: `Read your text, ${input.split(/\s+/).length} words.` }], created_at: stamp() };
@@ -136,8 +136,8 @@ async function redo(env, i, from) {
 
 // ---------- from your own words to a workflow ----------
 const STEP = { type: 'object', properties: {
-  type: { type: 'string', enum: Object.keys(KINDS) }, text: { type: 'string', description: 'One short line: what happens here' }, when: { type: 'string', enum: ['give', 'time'], description: 'start: give = the owner gives a text or file. time = the agent starts by itself' }, days: { type: 'string', description: 'start with time: the days as numbers, 1 = Monday, e.g. "12345"' }, hour: { type: 'integer', description: 'start with time: full hour, 0 to 23' },
-  from: { type: 'string', enum: Object.keys(SOURCES), description: 'get, only when start is time: waiting = mails the owner sent that nobody answered, plan = tasks and calendar' }, wait: { type: 'integer', description: 'get with waiting: how many days without an answer' },
+  type: { type: 'string', enum: Object.keys(KINDS) }, text: { type: 'string', description: 'One short line: what happens here' }, when: { type: 'string', enum: ['press', 'time', 'give'], description: 'start: press = the owner presses a button and the agent gets its own information. time = it starts by itself at a set time. give = the owner gives a text or file' }, days: { type: 'string', description: 'start with time: the days as numbers, 1 = Monday, e.g. "12345"' }, hour: { type: 'integer', description: 'start with time: full hour, 0 to 23' },
+  from: { type: 'string', enum: Object.keys(SOURCES), description: 'get, only when start is press or time: inbox = unread mails in the inbox, waiting = mails the owner sent that nobody answered, plan = tasks and calendar' }, wait: { type: 'integer', description: 'get with waiting: how many days without an answer' }, count: { type: 'integer', description: 'get with inbox: how many mails at most, 1 to 15' },
   ask: { type: 'string', description: 'start: what the owner gives, e.g. "Paste the invoice, or add the PDF."' },
   fields: { type: 'array', items: { type: 'string' }, description: 'get: names of the facts to read, e.g. Supplier' }, rule: { type: 'string', enum: Object.keys(RULES), description: 'check: max and min compare numbers, new = this value is not yet in the list, words = a yes or no question for the AI' },
   field: { type: 'string', description: 'check: which fact, exactly as named in the get step' }, value: { type: 'string', description: 'check: the number, the text, or the name of the list' }, stop: { type: 'boolean', description: 'check: true = stop when it fails, false = go on and mark it' },
@@ -150,15 +150,21 @@ async function propose(env, text) {
   return fill(env, { system: `You turn a job into a small workflow for a business owner without technical knowledge.
 The kinds of step: start (what comes in, always first), get (read facts from it), check (one rule), ask (wait for the owner), do (make a result).
 - 3 to 7 steps in a straight line, no branches.
-- Two ways to begin. "time": it works by itself on set days, and can only look at mails the owner sent without an answer, and at tasks and calendar. Then: get steps use "from" and no fields, check steps only use "how" (what must be true to go on), and it cannot fill a list. "give": the owner gives a text or a file, get steps read named facts.
-- Choose "time" only when what it needs is in those two places. Otherwise "give".
+- Three ways to begin. "time": it works by itself on set days. "press": the owner presses a button. With both it gets its own information: unread mails in the inbox, mails the owner sent without an answer, tasks and calendar. Then: get steps use "from" and no fields, check steps only use "how" (what must be true to go on), and it cannot fill a list. "give": the owner gives a text or a file, get steps read named facts.
+- Is the information in the owner's own mailbox, tasks or calendar, never use "give". Use "time" when the owner names a moment or says every day, otherwise "press".
+- For "is there anything at all" you need no check step, the app sees that itself.
 - Write a rule for amounts and limits as max or min, not as words.
 - Is money, a promise or a customer involved, put an ask step before the do steps. With "give" an ask step is never the last.
 - A do step can only add a line to a list, write a draft, make tasks or write a summary. It cannot send, pay or book, and it has no other systems. If the job needs that, make a draft or a task for it.
 - Use only what the owner said. Do not invent limits, names or amounts.
 - Write everything in ${p.language}, in plain words.`, text: `This is my job, make a workflow of it:\n\n${said}`,
     tool: { name: 'workflow', description: 'Give the workflow.', input_schema: { type: 'object', properties: { name: { type: 'string', description: 'Two to four words' }, about: { type: 'string', description: 'One sentence: what comes in and what comes out' }, steps: { type: 'array', items: STEP } }, required: ['name', 'about', 'steps'] } },
-    read: (a) => ({ name: String(a.name || 'My agent').trim().slice(0, 60), about: String(a.about || '').trim().slice(0, 300), flow: cleanFlow(a.steps) }) });
+    read: (a) => {
+      let r = { name: String(a.name || 'My agent').trim().slice(0, 60), about: String(a.about || '').trim().slice(0, 300), flow: cleanFlow(a.steps) };
+      // Not left to the AI: a job about the own mailbox never waits for a pasted text.
+      if (wantsMail({ ...r, about: `${r.about} ${said}` })) { r = useMailbox({ ...r, about: `${r.about} ${said}` }); r.flow = cleanFlow(r.flow); r.about = String(a.about || '').trim().slice(0, 300); }
+      return r;
+    } });
 }
 
 /** Runs that still need you, for the Today page. */

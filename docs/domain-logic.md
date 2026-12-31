@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.6.0)
+Updated: 2026-12-29 (v.0.7.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -47,7 +47,15 @@ A straight line of 2 to 8 steps: `start`, `get`, `check`, `ask`, `do`. `cleanFlo
 ### From workflow to instructions
 `instructionParts` in `public/flow.js` turns the steps into text. Each part knows its step, so the page can light up the line. An agent that starts by itself gets exactly this text, then the information of the day between `<given>` marks. An agent that starts with a text gets it step by step.
 
-### Agents that start by themselves (`start.when = 'time'`)
+### Agents that get their own information (`start.when = 'time'` or `'press'`)
+`press` = only with the button, no schedule, remembers nobody. `isSelf` = both, `isTimed` = only `time`.
+
+**Inbox** (`get.from = 'inbox'`): newest unread mails, at most `count` (1 to 15). With a summary or tasks the AI must give every mail a place with `sort_mails` (`action` or `info`), otherwise it uses `leave_out`. For the inbox the app remembers the mail, not the person. One agent looks in one place for mails.
+
+**No dead ends:** `wantsMail` sees a workflow about the own mailbox that waits for a pasted text. `useMailbox` turns it around. Used on the page (one button) and in `propose`, so it is not left to the AI.
+
+**Second chance:** mails without a decision go back to the AI once. What it still forgets is shown as "Not decided".
+
 | Rule | Where |
 |---|---|
 | Who did not answer: my mail is the last one, older than `wait` days, no machines, no invitations | `unanswered` in `src/connect.js` |

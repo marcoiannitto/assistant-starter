@@ -1,4 +1,4 @@
-// v.0.4.0 2026-12-29 | Connections and reminders: log in once, then the assistant sees your mail and calendar.
+// v.0.7.0 2026-12-31 | Connections and reminders: log in once, then the assistant sees your mail and calendar.
 import { api, button, confirmBox, field, guard, h, niceDay, select, show, toast } from './ui.js';
 import { S } from './state.js';
 
@@ -8,7 +8,7 @@ export async function connections(box) {
     const key = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'Paste the key' });
     show(box, h('p', null, 'Your assistant can read your mail and your calendar. It needs one free account at Composio, the service that takes care of the logins. You do this once.'),
       h('ol', { class: 'do' }, h('li', null, h('a', { href: 'https://dashboard.composio.dev', target: '_blank', rel: 'noopener noreferrer' }, 'Open Composio'), ' and make a free account.'), h('li', null, 'Choose ', h('strong', null, 'Platform'), ', then ', h('strong', null, 'Settings'), ', then ', h('strong', null, 'API Keys'), '.'), h('li', null, 'Copy the key and paste it here.')),
-      field('Key', key, 'It is stored locked and never shown again.'), h('div', { class: 'actions' }, button('Continue', async () => { await api('/connect/key', { key: key.value }, 'PUT'); toast('The key works'); again(); }, 'main')),
+      field('Key', key, 'It is stored locked and never shown again.'), h('div', { class: 'actions' }, button('Continue', async () => { await api('/connect/key', { key: key.value }, 'PUT'); toast('The key works. One more step: connect your mailbox.'); again(); }, 'main')),
       h('p', { class: 'hint' }, 'Good to know: your mail and meetings pass through Composio on their way to this app. For a work account, ask your company first.'));
     return;
   }
@@ -21,6 +21,7 @@ export async function connections(box) {
     } catch (e) { show(out); throw e; }
   };
   show(box, c.trouble && h('div', { class: 'warn' }, h('p', null, 'The connection service does not answer right now.')),
+    !any && !c.trouble && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'One more step. '), 'The key works, but no mailbox is connected yet. Press Connect at yours and log in.')),
     h('p', null, 'Press Connect, log in, and you come back here. It only reads: it cannot send, change or delete anything.'),
     c.services.map((s) => h('div', { class: 'toggle still' }, h('span', null, h('strong', null, s.name), h('span', null, s.on ? `Connected: ${s.gives}` : s.note)),
       s.on ? button('Disconnect', async () => { await api(`/connect/service/${s.id}`, {}, 'DELETE'); toast(`${s.name} is disconnected`); again(); }, 'plain small') : button('Connect', async () => { const { url } = await api('/connect/login', { service: s.id }); location.href = url; }, 'main small'))),
