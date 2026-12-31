@@ -27,7 +27,7 @@ const out = (...l) => use('leave_out', { mails: l.map(([n, why]) => ({ number: S
 test('the workflow writes the instructions, and each line knows its step', () => {
   const a = structuredClone(F), before = instructionText(a); assert.match(before, /every weekday at 08:00/); assert.match(before, /no answer for 3 days/); assert.match(before, /Never send anything/); assert.match(before, /At most 5|at most 5/);
   a.flow[1].wait = 6; a.flow[0].days = '24'; const after = instructionText(a); assert.match(after, /no answer for 6 days/); assert.match(after, /every Tuesday, Thursday/); assert.notEqual(before, after);
-  assert.deepEqual(instructionParts(a).map((p) => p.step), [null, 0, null, 1, 2, 3, 4, 'powers', null]);
+  assert.deepEqual(instructionParts(a).map((p) => p.step), [null, 0, 1, 2, 3, 4, 'notes', 'powers', 'always']);
   for (const t of ['get', 'check', 'ask', 'do']) for (const s of [{ when: 'time' }, {}]) assert.ok(instructionText({ name: '', flow: [{ type: 'start', ...s }, { type: t, text: '' }] })); // half filled in
   for (const e of EXAMPLES) assert.ok(!instructionText(e).includes('undefined'));
 });

@@ -1,4 +1,4 @@
-/* v.0.7.0 2026-12-31 | The look, in the style of TechDel: navy, teal, Roboto. Change the colours in the first block and the whole app follows. */
+/* v.0.9.0 2026-12-31 | The look, in the style of TechDel: navy, teal, Roboto. Change the colours in the first block and the whole app follows. */
 @font-face { font-family: Roboto; src: url(/fonts/roboto.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 :root {
   --navy: #0f2c45; --navy-deep: #0b2236; --bright: #2cc4b1;
@@ -128,13 +128,19 @@ details summary { cursor: pointer; font-weight: 600; padding: .4rem 0; } .side d
 .did { color: var(--soft); font-size: .88rem; margin-top: .5rem; }
 .thinking::after { content: ''; display: inline-block; width: 1.4em; text-align: left; animation: dots 1.4s steps(1) infinite; }
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
-.composer { position: fixed; inset: auto 0 calc(62px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line); padding: .6rem .8rem; display: flex; gap: .5rem; align-items: flex-end; z-index: 4; }
+/* The chat has its own room: the messages scroll, the bar stands below them. So the bar can never cover a card, however tall it is. */
+body[data-page=chat] .page { height: calc(100dvh - 64px - env(safe-area-inset-bottom)); padding-bottom: 0; overflow: hidden; }
+body[data-page=chat] .page > div { height: 100%; display: flex; flex-direction: column; }
+body[data-page=chat] .page-head { flex: none; margin-bottom: .6rem; }
+body[data-page=chat] .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -1rem; padding: 0 1rem 1rem; }
+.composer { flex: none; margin: 0 -1rem; background: var(--paper); border-top: 1px solid var(--line); padding: .6rem .8rem; display: flex; gap: .5rem; align-items: flex-end; z-index: 4; }
 .composer textarea { resize: none; max-height: 220px; } .composer-buttons { display: flex; gap: .4rem; }
 .mic[aria-pressed=true] { background: var(--ribbon); border-color: var(--ribbon); color: #fff; }
 .ideas { display: grid; gap: .6rem; } .ideas h2 { font-size: 1.5rem; } .ideas p { color: var(--soft); margin-bottom: .4rem; }
 .ideas button { text-align: left; justify-content: flex-start; font-weight: 500; border-color: var(--line); }
 
-body[data-page=chat] #toast { bottom: calc(142px + env(safe-area-inset-bottom)); }
+body[data-page=chat] #toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+@media (max-width: 899px) { body:has(.sticky) #toast { inset: calc(1rem + env(safe-area-inset-top)) 1rem auto; } }
 @media (max-width: 899px) { .steps li.ok { display: none; } }
 
 /* lists */
@@ -186,6 +192,10 @@ body[data-page=chat] #toast { bottom: calc(142px + env(safe-area-inset-bottom));
 .two .right { display: none; } .two.show-paper .right { display: block; } .two.show-paper .left { display: none; }
 .paper { background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: var(--r); padding: .9rem 1.1rem; margin-top: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .97rem; }
 .paper p { padding: .3rem .5rem; margin: 0 -.5rem; border-radius: 6px; } .paper p + p { margin-top: .35rem; } .paper .lit { background: var(--main-pale); box-shadow: inset 3px 0 0 var(--main); }
+.paper h3 { font-size: 1rem; margin: .9rem 0 .1rem; } .paper section:first-child h3 { margin-top: 0; font-size: 1.1rem; } .paper section { padding: .1rem .5rem .3rem; margin: 0 -.5rem; border-radius: 6px; }
+.skill-text { font-size: 1rem; line-height: 1.5; min-height: 55vh; margin-top: .7rem; } @media (min-width: 1100px) { .skill-text { min-height: 14rem; height: calc(100dvh - 30rem); } }
+.two.editing ~ .sticky, .tabs[hidden] { display: none; } .two.editing .left { opacity: .45; } .paper .sticky { background: var(--paper); margin-bottom: 0; }
+.own-text { color: var(--main); font-weight: 600; font-size: .93rem; }
 .guards { margin-top: 1.4rem; } .guards ul { padding-left: 1.2rem; margin-top: .5rem; } .guards li { margin-top: .4rem; } .guards input { width: 4.2rem; display: inline-block; padding: .3rem .5rem; min-height: 0; }
 .tip .small { margin-top: .6rem; } .prepared.on { border-top-color: var(--main); } details summary { cursor: pointer; font-weight: 600; }
 .worklog { list-style: none; padding: 0; margin-top: .8rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); } .worklog li { padding: .8rem 1.1rem; border-left: 5px solid var(--edge); } .worklog li:first-child { border-top-left-radius: var(--r); } .worklog li:last-child { border-bottom-left-radius: var(--r); } .worklog li + li { border-top: 1px solid var(--rule); } .worklog .hint { display: block; } .worklog .made { border-left-color: var(--main); } .worklog .none, .worklog .app, .worklog .action { border-left-color: var(--ok-yellow); }
@@ -193,7 +203,7 @@ body[data-page=chat] #toast { bottom: calc(142px + env(safe-area-inset-bottom));
 
 /* settings */
 .settings { max-width: 640px; } .settings h2 { margin-top: 2rem; margin-bottom: .3rem; } .settings ol { padding-left: 1.3rem; } .settings > p { margin-bottom: .8rem; }
-.sticky { position: sticky; bottom: calc(66px + env(safe-area-inset-bottom)); background: var(--desk); padding: .8rem 0; }
+.sticky { position: sticky; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 3; background: var(--desk); border-top: 1px solid var(--line); padding: .7rem 1rem .8rem; margin-inline: -1rem; }
 .toggle { display: flex; justify-content: space-between; gap: 1rem; background: var(--paper); border: 1px solid var(--line); padding: .9rem 1rem; margin-top: .6rem; cursor: pointer; border-radius: var(--r); } .toggle strong { display: block; } .toggle span span { color: var(--soft); }
 .toggle input { appearance: none; width: 50px; height: 28px; border-radius: 14px; background: #929cb2; border: 0; padding: 0; position: relative; cursor: pointer; }
 .toggle input::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: left .15s; } .toggle input:checked { background: var(--green); } .toggle input:checked::before { left: 25px; }
@@ -220,9 +230,9 @@ body[data-page=chat] #toast { bottom: calc(142px + env(safe-area-inset-bottom));
   .page { padding: 2.2rem 2.6rem 4rem; }
   .days { margin-inline: 0; padding-inline: 3px; flex-wrap: wrap; } .day .days button { flex: 1; padding-inline: .3rem; white-space: nowrap; font-size: .95rem; }
   .two { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 2rem; } .side { order: 0; }
-  .composer { left: calc(226px + 2.6rem); right: auto; width: min(720px, calc(100% - 226px - 5.2rem)); bottom: 1.4rem; border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 28px rgb(15 44 69 / .12); }
+  body[data-page=chat] .page { height: 100dvh; padding-bottom: 1.4rem; } .composer { margin: 0; border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 2px 10px rgb(15 44 69 / .08); }
   .composer textarea { border: 0; outline: 0 !important; }
-  .dialog { margin: auto; border-radius: 8px; } #toast { bottom: 1.5rem; } body[data-page=chat] #toast { bottom: 7rem; } .sticky { bottom: 0; }
+  .dialog { margin: auto; border-radius: 8px; } #toast { bottom: 1.5rem; } body[data-page=chat] #toast, body:has(.sticky) #toast { bottom: 7rem; } .sticky { bottom: 0; }
   .skills li { display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; } .skills .actions { margin: 0; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

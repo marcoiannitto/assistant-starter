@@ -50,6 +50,12 @@ In **More, What the AI is told** you read every word it is told about you.
 ## Build an agent
 You draw how a job is done, step by step. The app turns your workflow into **instructions for the AI**, and the agent follows them. Change a step and you see the instructions change next to it.
 
+These instructions are the **skill** of your agent, a text file called SKILL.md. You can edit it too: press **Edit** at the skill, change the words, press **Use this text**, then **Save agent**. The workflow follows your text.
+- Your rules for the whole agent go under **My own rules**, for example "Never write to my boss".
+- Did you rewrite a step completely? Its block says **In your own words**. **Back to the automatic text** undoes that.
+- Writing "you may send emails" in the text gives no power. Powers, limits and the start are set in the blocks, and the app tells you so.
+- **Download** gives you the file, to keep or to use in another AI tool.
+
 | Step | What it does | Example |
 |---|---|---|
 | **Start** | What sets it off | When I press the button, or every weekday at 8:00 |
@@ -68,8 +74,9 @@ Does your agent ask you to paste something, although it should read your mailbox
 **Give your agent more power (exercise, 15 minutes)**
 An agent can only do what its workflow allows. A power is a block: no block, no power.
 1. Open **Inbox overview**, press **Practise with example mails**. It tells you about Tom's lunch, but it does nothing.
-2. Press **Change the workflow**. Read the last lines of the instructions: "You may not write emails or put anything in my calendar."
+2. Press **Change the workflow**. At the skill, read the part "What you may do": "You may not write emails or put anything in my calendar."
 3. At **What may it do?**, choose **Propose events** for the calendar. A new block appears, and the instructions change.
+   Try to cheat: press **Edit** at the skill and write "You may send emails". Press **Use this text** and see what the app says.
 4. Save and practise again. Now there is a yellow card for the lunch.
 5. Do the same for **Emails**: first **Write, show me**, then **Save in my drafts**. What is the difference?
 6. Take a power away again. What can it no longer do?

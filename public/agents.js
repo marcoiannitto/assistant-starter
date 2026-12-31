@@ -1,12 +1,12 @@
-// v.0.8.0 2026-12-31 | Agents: build a workflow, see the instructions it becomes, let it work, see what it did and why.
+// v.0.9.0 2026-12-31 | Agents: build a workflow, see the instructions it becomes, let it work, see what it did and why.
 import { api, ApiError, button, confirmBox, dialog, field, guard, h, lines, mic, select, show, toast } from './ui.js';
 import { go, on } from './state.js';
 import { cardList } from './cards.js';
 import { ACCEPT, readFile } from './files.js';
 import { dayPicker, newSkill, skillList } from './skills.js';
-import { cleanFlow, EXAMPLES, explain, flowText, instructionParts, instructionText, isSelf, isTimed, KINDS, MAX_STEPS, powers, RULES, setPower, SOURCES, useMailbox, wantsMail, WORK } from './flow.js';
+import { cleanFlow, EXAMPLES, explain, flowText, instructionParts, instructionText, isSelf, isTimed, KINDS, MAX_STEPS, powers, readSkill, RULES, setPower, skillFile, SOURCES, useMailbox, wantsMail, WORK } from './flow.js';
 
-let draft = null, startNow = ''; // a workflow you are building, and the run you just started
+let draft = null, startNow = '', openText = false; // a workflow you are building, and the run you just started
 const copyOf = (x) => structuredClone(x);
 const head = (title, text, back, ...right) => h('header', { class: 'page-head' }, h('div', null, back && button(back[0], () => go(back[1]), 'plain back'), h('h1', null, title), text && h('p', null, text)), right);
 
@@ -48,6 +48,7 @@ function stepForm(s, flow, i, redraw, changed = () => {}) {
   const known = flow.slice(0, i).flatMap((x) => (Array.isArray(x.fields) ? x.fields : String(x.fields || '').split(',').map((f) => f.trim()).filter(Boolean)));
   const text = field('What happens here?', bind(h('input', { value: s.text || '', maxlength: 120, placeholder: 'In a few words' }), 'text'));
   const how = (label, hint, rows = 3) => field(label, bind(h('textarea', { rows, value: s.how || '' }), 'how'), hint);
+  if (s.own && s.type !== 'start') return [text, field('Your own words for this step', bind(h('textarea', { rows: 6, value: s.own }), 'own')), h('div', { class: 'actions' }, button('Back to the automatic text', () => { delete s.own; redraw(); }, 'plain small'))];
   if (s.type === 'start') {
     const when = select([['press', 'When I press the button'], ['time', 'By itself, at a set time'], ['give', 'When I give it a text or a file']], self ? s.when : 'give');
     when.addEventListener('change', () => { s.when = when.value; if (s.when === 'time') { s.days ||= '12345'; s.hour ??= 8; s.max ??= 5; s.again ??= 7; } redraw(); });
@@ -87,7 +88,19 @@ function builder(root) {
   const now = () => ({ ...draft, name: name.value.trim(), about: about.value.trim() });
   /** Writes the instructions again. The lines of the step you are changing light up. */
   const note = h('p', { class: 'hint' }), warn = h('div'), can = h('div', { class: 'sub-box' });
-  const write = () => show(paper, instructionParts(now()).map((p) => h('p', { class: (p.step !== null && p.step === open) || (lit && p.step === 'powers') ? 'lit' : '' }, p.text)));
+  let editing = false;
+  const write = () => { if (!editing) show(paper, paperOf(now(), (p) => (p.step !== null && p.step === open) || (lit && p.step === 'powers'))); };
+  /** The skill file as text. What you change here goes back into the blocks. */
+  const told = h('div', { 'aria-live': 'polite' }), tools = h('div', { class: 'actions' });
+  const drawTools = () => show(tools, editing ? null : [button('Edit', () => edit(true), 'main small'), button('Copy', async () => { await navigator.clipboard.writeText(instructionText(now())); toast('Copied. It also works in ChatGPT, Claude or n8n.'); }, 'small'), button('Download', () => saveFile('SKILL.md', skillFile(now()), 'text/markdown'), 'small')]);
+  const edit = (on) => {
+    editing = on; drawTools(); show(told); guards.hidden = tabs.hidden = on; two.classList.toggle('editing', on); two.querySelector('.left').inert = on;
+    if (!on) { write(); return; }
+    const area = h('textarea', { class: 'skill-text', 'aria-label': 'The skill file', spellcheck: 'false' }); area.value = instructionText(now());
+    show(paper, area, h('p', { class: 'hint' }, 'Change the words freely, and keep the lines that begin with #. Rules for the whole agent go under "My own rules".'),
+      h('div', { class: 'actions sticky' }, button('Use this text', () => { let x; try { x = readSkill(area.value, now()); } catch (e) { throw new ApiError(e.message); } draft = x.agent; name.value = draft.name; about.value = draft.about; open = -1; edit(false); draw(); show(told, x.notes.length > 0 && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'Good to know')), h('ul', null, x.notes.map((n) => h('li', null, n))))); toast('The workflow follows your text. Now save the agent.'); }, 'main small'), button('Cancel', () => edit(false), 'plain small')));
+    area.focus({ preventScroll: true });
+  };
   const limit = (key, low, high, before, after) => { const i = h('input', { type: 'number', min: low, max: high, value: draft.flow[0][key] ??= key === 'max' ? 5 : 7, inputmode: 'numeric', 'aria-label': `${before} ${after}` }); i.addEventListener('input', () => { draft.flow[0][key] = i.value; write(); }); return h('li', null, `${before} `, i, ` ${after}`); };
   /** Giving or taking a power changes the workflow, and the workflow changes the instructions. */
   const power = (what, label, options) => { const s = select(options, powers(draft.flow)[what]); s.addEventListener('change', () => { const f = setPower(draft.flow, what, s.value); if (f.length > MAX_STEPS) { s.value = powers(draft.flow)[what]; toast(`${MAX_STEPS} steps is the maximum. Remove one first.`); return; } draft.flow = f; open = -1; lit = true; draw(); toast(s.value === 'no' ? 'The block is gone, and so is the power' : 'Look at the workflow and the instructions: both changed'); }); return field(label, s); };
@@ -99,23 +112,28 @@ function builder(root) {
     const list = draft.flow, self = isSelf(list), move = (i, by) => { [list[i], list[i + by]] = [list[i + by], list[i]]; open = i + by; draw(); };
     show(flow, list.map((s, i) => (open === i
       ? block(s, i, 'open', stepForm(s, list, i, draw, write), h('div', { class: 'actions' }, button('Ready', () => { open = -1; draw(); }, 'main small'), i > 1 && button('Up', () => move(i, -1), 'small'), i > 0 && i < list.length - 1 && button('Down', () => move(i, 1), 'small'), i > 0 && button('Remove', () => { list.splice(i, 1); open = -1; draw(); }, 'plain small danger-text')))
-      : block(s, i, '', h('h3', null, s.text || 'Say what happens here'), h('p', null, explain(s, self)), s.how && s.rule !== 'words' && !(self && s.type === 'check') && h('p', { class: 'hint' }, s.how), button('Change', () => { open = i; lit = false; draw(); }, 'plain small')))));
+      : block(s, i, '', h('h3', null, s.text || 'Say what happens here'), s.own ? h('p', { class: 'own-text' }, 'In your own words') : h('p', null, explain(s, self)), !s.own && s.how && s.rule !== 'words' && !(self && s.type === 'check') && h('p', { class: 'hint' }, s.how), button('Change', () => { open = i; lit = false; draw(); }, 'plain small')))));
     show(add, list.length < MAX_STEPS ? [h('p', null, 'Add a step'), h('div', { class: 'kinds' }, Object.entries(KINDS).filter(([k]) => k !== 'start').map(([k, x]) => h('button', { type: 'button', onclick: () => { list.push({ type: k, text: '' }); open = list.length - 1; draw(); flow.lastElementChild.querySelector('input').focus(); } }, h('strong', null, x.name), h('span', null, x.about))))] : h('p', { class: 'hint' }, `${MAX_STEPS} steps is the maximum. Is the job longer, make two agents of it.`));
-    note.textContent = `Written by your workflow. Change a step and watch what changes here.${self ? '' : ' This agent gets them one step at a time.'}`; write(); drawPowers(); drawGuards();
+    note.textContent = `This is the skill of your agent. Your workflow writes it, and you can also edit the text. Both stay the same.${self ? '' : ' This agent gets them one step at a time.'}`; write(); drawPowers(); drawGuards();
     show(warn, wantsMail(now()) && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'This agent waits until you paste something. '), 'It sounds as if it should read your mailbox itself.'), button('Let it read my mailbox', () => { draft.flow = useMailbox(now()).flow; open = -1; draw(); toast('Changed. Look at the steps, then save.'); }, 'main small')));
   };
-  draw();
   /** A step that is not right yet opens by itself, with the reason below. */
   const right = () => { try { return cleanFlow(draft.flow); } catch (e) { const n = /^Step (\d+)/.exec(e.message); if (n) { open = n[1] - 1; draw(); flow.children[open].scrollIntoView({ block: 'center' }); } throw new ApiError(e.message); } };
-  const save = async () => { right(); const a = (await api(draft.id ? `/agents/${draft.id}` : '/agents', now(), draft.id ? 'PUT' : 'POST')).agent; draft = null; toast('Agent saved'); go(`agents/${a.id}`); };
+  const save = async () => { if (editing) throw new ApiError('First press Use this text, or Cancel, at the skill text.'); right(); const a = (await api(draft.id ? `/agents/${draft.id}` : '/agents', now(), draft.id ? 'PUT' : 'POST')).agent; draft = null; toast('Agent saved'); go(`agents/${a.id}`); };
   const copy = () => { const text = flowText({ ...now(), name: name.value.trim() || 'My agent', flow: right() }); copyBox(text); };
-  const two = h('div', { class: 'two' }), tab = (side, text) => h('button', { type: 'button', 'aria-pressed': String(side === 'flow'), onclick: (e) => { two.classList.toggle('show-paper', side === 'paper'); for (const x of e.target.parentElement.children) x.setAttribute('aria-pressed', String(x === e.target)); } }, text);
+  const two = h('div', { class: 'two' }), tabs = h('div', { class: 'tabs' }), turn = (side) => { two.classList.toggle('show-paper', side === 'paper'); [...tabs.children].forEach((x, i) => x.setAttribute('aria-pressed', String((i === 1) === (side === 'paper')))); };
+  tabs.append(...[['flow', 'Workflow'], ['paper', 'Skill text']].map(([side, text]) => h('button', { type: 'button', 'aria-pressed': String(side === 'flow'), onclick: () => turn(side) }, text)));
   two.append(h('div', { class: 'left' }, field('Name', name), field('What is its job?', about), warn, can, flow, add),
-    h('aside', { class: 'right' }, h('div', { class: 'foot' }, h('h2', null, 'Instructions for the AI'), button('Copy', async () => { await navigator.clipboard.writeText(instructionText(now())); toast('Copied. It also works in ChatGPT, Claude or n8n.'); }, 'small')), note, paper, guards));
+    h('aside', { class: 'right' }, h('h2', null, 'Skill of this agent (SKILL.md)'), tools, note, told, paper, guards));
   show(root, head(draft.id ? 'Change your agent' : 'Your workflow', 'Is this how the job goes? Change what is not right.', ['Agents', 'agents']),
-    h('div', null, h('div', { class: 'tabs' }, tab('flow', 'Workflow'), tab('paper', 'Instructions')), two,
+    h('div', null, tabs, two,
       h('div', { class: 'actions sticky' }, button('Save agent', save, 'main'), button('Copy my workflow', copy), draft.id && button('Delete', () => confirmBox('Delete this agent?', `"${draft.name}" is erased and cannot be brought back. Your lists stay.`, 'Delete agent', async () => { await api(`/agents/${draft.id}`, {}, 'DELETE'); draft = null; go('agents'); }), 'plain danger-text'))));
+  drawTools(); draw(); if (openText) { openText = false; turn('paper'); edit(true); }
 }
+/** The skill file, nicely readable. */
+const paperOf = (a, lit = () => false) => instructionParts(a).map((p) => h('section', { class: lit(p) ? 'lit' : '' }, h('h3', null, p.head.replace(/^#+ /, '')), h('p', null, p.text)));
+const skillBox = (a) => h('details', { class: 'space' }, h('summary', null, 'The skill it follows (SKILL.md)'), h('div', { class: 'actions' }, button('Edit the text', () => { draft = copyOf(a); openText = true; go('agents/build'); }, 'small'), button('Download', () => saveFile('SKILL.md', skillFile(a), 'text/markdown'), 'plain small')), h('div', { class: 'paper' }, paperOf(a)));
+function saveFile(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })), l = h('a', { href: url, download: name }); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
 /** The whole workflow as text, to build it again somewhere else. */
 function copyBox(text) {
   const box = h('textarea', { rows: 14, readonly: '', 'aria-label': 'Your workflow as text' }); box.value = text;
@@ -133,7 +151,7 @@ async function usePage(root, id) {
   show(root, head(a.name, a.flow[0].ask, ['Agents', 'agents'], button('Change', () => { draft = copyOf(a); go('agents/build'); }, 'plain')),
     wantsMail(a) && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'This agent waits until you paste something. '), 'It sounds as if it should read your mailbox itself.'), button('Let it read my mailbox', async () => { await api(`/agents/${id}`, useMailbox(a), 'PUT'); toast('Changed. Press Work now.'); usePage(root, id); }, 'main small')), box,
     h('div', { class: 'actions' }, button('Start', async () => { const { run } = await api(`/agents/${id}/run`, { text: box.value }); startNow = run.id; go(`agents/run-${run.id}`); }, 'main'), button('Add a file', () => file.click()), sample && button('Try an example', () => { box.value = sample; box.focus(); }), on('voice') && mic(box)), file,
-    h('h2', { class: 'space' }, 'What will happen'), h('ol', { class: 'flow' }, a.flow.map((s, i) => block(s, i, '', h('h3', null, s.text), h('p', null, explain(s))))));
+    h('h2', { class: 'space' }, 'What will happen'), h('ol', { class: 'flow' }, a.flow.map((s, i) => block(s, i, '', h('h3', null, s.text), h('p', null, explain(s))))), skillBox(a));
 }
 
 /** An agent that gets its own information. With a set time: first a trial, then you let it work alone, like a new colleague. */
@@ -146,7 +164,7 @@ function selfPage(root, a, runs) {
         h('div', { class: 'actions' }, button('Work now', (b) => work(b, false), on ? '' : 'main'), mail && button('Practise with example mails', (b) => work(b, true)),
           timed && (on ? button('Stop it', async () => { await api(`/agents/${a.id}/on`, { on: false }, 'PUT'); toast(`${a.name} stopped`); again(); }, 'plain') : button('Let it work by itself', async () => { await api(`/agents/${a.id}/on`, { on: true }, 'PUT'); toast(`${a.name} works by itself now`); again(); }))), mail && h('p', { class: 'hint' }, `Work now looks at your own mail, connected in More, Connections. The example mails need no connection.${timed ? '' : ' Do you want it to start by itself? Choose a set time in the Start step.'}`)),
       runs.length > 0 && [h('h2', { class: 'space' }, 'What it did'), h('ul', { class: 'menu' }, runs.map((x) => h('li', null, h('button', { type: 'button', onclick: () => go(`agents/run-${x.id}`) }, h('strong', null, new Date(x.created_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), h('span', null, [mail && `Looked at ${n(x.found, 'mail', 'mails')}`, (x.made > 0 || !mail) && n(x.made, 'result', 'results'), x.trial && 'trial'].filter(Boolean).join(', '))))))],
-      h('details', { class: 'space' }, h('summary', null, 'The instructions it follows'), h('div', { class: 'paper' }, instructionParts(a).map((p) => h('p', null, p.text))))));
+      skillBox(a)));
 }
 const ago = (d) => (d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`);
 /** The log of an agent that worked by itself: every mail it saw, what it did with it, and why. */

@@ -1,5 +1,5 @@
 # Architecture
-Updated: 2026-12-29 (v.0.8.0)
+Updated: 2026-12-31 (v.0.9.0)
 
 One Cloudflare Worker (plain JavaScript, no framework, no build step), one D1 database, Workers AI, static files in `public/`. One timer, four times an hour. One secret: `APP_PASSWORD`.
 

@@ -1,4 +1,4 @@
-// v.0.5.0 2026-12-29 | Starts the app: log in, first setup, then the pages.
+// v.0.9.0 2026-12-31 | Starts the app: log in, first setup, then the pages.
 import { api, button, field, guard, h, show } from './ui.js';
 import { go, on, S } from './state.js';
 import { setup } from './setup.js';
@@ -31,7 +31,7 @@ function frame() {
     if (main.isConnected) main.replaceChildren(...fresh.childNodes);
     const box = h('div'); 
     try { await PAGES[p](box, sub); } catch (e) { show(box, h('p', { class: 'quiet' }, e.message), button('Try again', open)); }
-    if (mine === turn) { main.replaceChildren(box); if (p === 'chat') box.querySelector('.log')?.lastElementChild?.scrollIntoView({ block: 'end' }); else scrollTo(0, 0); }
+    if (mine === turn) { main.replaceChildren(box); scrollTo(0, 0); const log = p === 'chat' && box.querySelector('.log'); if (log) log.scrollTop = log.scrollHeight; }
   };
   show(app, h('div', { class: 'frame' }, nav, main));
   window.onhashchange = () => { document.querySelectorAll('dialog').forEach((d) => d.close()); open(); };

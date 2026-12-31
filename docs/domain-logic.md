@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.8.0)
+Updated: 2026-12-31 (v.0.9.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -48,6 +48,16 @@ A straight line of 2 to 8 steps: `start`, `get`, `check`, `ask`, `do`. `cleanFlo
 - `propose` turns the owner's words into a workflow. It is not saved until the owner saves it.
 
 ### From workflow to instructions
+**The skill file goes both ways.** `instructionText(a)` writes it, `readSkill(text, a)` reads an edited one back and gives `{agent, notes}`.
+| Changed in the text | What happens |
+|---|---|
+| Name, job, title of a step | Goes to its field |
+| The owner's instruction in a step | Goes to `how` of the block |
+| Other words of a step | Kept as `own` on the step, used in place of the automatic text |
+| My own rules, and headings the owner made up | Kept as `notes` on the Start step, given to the AI in every run |
+| Start, Ask, checks by the computer, lists, What you may do, Always | Not taken over. The app does these by itself, `notes` tells the owner where to change them |
+| A step that is gone or new | Not taken over. Steps are added and removed in the workflow |
+
 `instructionParts` in `public/flow.js` turns the steps into text. Each part knows its step, so the page can light up the line. An agent that starts by itself gets exactly this text, then the information of the day between `<given>` marks. An agent that starts with a text gets it step by step.
 
 ### Powers
