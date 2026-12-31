@@ -1,12 +1,12 @@
-// v.0.9.0 2026-12-31 | Agents: build a workflow, see the instructions it becomes, let it work, see what it did and why.
+// v.1.0.0 2026-12-31 | Agents: build a workflow, see the instructions it becomes, let it work, see what it did and why.
 import { api, ApiError, button, confirmBox, dialog, field, guard, h, lines, mic, select, show, toast } from './ui.js';
 import { go, on } from './state.js';
 import { cardList } from './cards.js';
 import { ACCEPT, readFile } from './files.js';
 import { dayPicker, newSkill, skillList } from './skills.js';
-import { cleanFlow, EXAMPLES, explain, flowText, instructionParts, instructionText, isSelf, isTimed, KINDS, MAX_STEPS, powers, readSkill, RULES, setPower, skillFile, SOURCES, useMailbox, wantsMail, WORK } from './flow.js';
+import { appText, cleanFlow, EXAMPLES, explain, flowText, instructionParts, isOwn, isSelf, isTimed, KINDS, MAX_FILE, MAX_STEPS, powers, proposal, RULES, setPower, skillFile, skillText, SOURCES, useMailbox, wantsMail, withFile, WORK } from './flow.js';
 
-let draft = null, startNow = '', openText = false; // a workflow you are building, and the run you just started
+let draft = null, startNow = ''; const unsaved = {}; // a workflow you are building, the run you just started, and texts you did not save yet
 const copyOf = (x) => structuredClone(x);
 const head = (title, text, back, ...right) => h('header', { class: 'page-head' }, h('div', null, back && button(back[0], () => go(back[1]), 'plain back'), h('h1', null, title), text && h('p', null, text)), right);
 
@@ -14,6 +14,7 @@ export async function agents(root, sub) {
   if (!sub) return overview(root);
   if (sub === 'new') return begin(root);
   if (sub === 'build') return draft ? builder(root) : go('agents/new');
+  if (sub.startsWith('text-')) return textPage(root, sub.slice(5));
   if (sub.startsWith('run-')) return runPage(root, sub.slice(4));
   if (sub.startsWith('list-')) return listPage(root, decodeURIComponent(sub.slice(5)));
   return usePage(root, sub);
@@ -47,8 +48,7 @@ function stepForm(s, flow, i, redraw, changed = () => {}) {
   const self = isSelf(flow), bind = (el, key, back = (v) => v) => { const f = () => { s[key] = back(el.value); changed(); }; el.addEventListener('input', f); if (el.tagName === 'SELECT') el.addEventListener('change', f); return el; };
   const known = flow.slice(0, i).flatMap((x) => (Array.isArray(x.fields) ? x.fields : String(x.fields || '').split(',').map((f) => f.trim()).filter(Boolean)));
   const text = field('What happens here?', bind(h('input', { value: s.text || '', maxlength: 120, placeholder: 'In a few words' }), 'text'));
-  const how = (label, hint, rows = 3) => field(label, bind(h('textarea', { rows, value: s.how || '' }), 'how'), hint);
-  if (s.own && s.type !== 'start') return [text, field('Your own words for this step', bind(h('textarea', { rows: 6, value: s.own }), 'own')), h('div', { class: 'actions' }, button('Back to the automatic text', () => { delete s.own; redraw(); }, 'plain small'))];
+  const how = (label, hint, rows = 3) => (isOwn({ flow }) ? h('p', { class: 'hint' }, 'What the AI must do here is in your skill file. Change the words there.') : field(label, bind(h('textarea', { rows, value: s.how || '' }), 'how'), hint));
   if (s.type === 'start') {
     const when = select([['press', 'When I press the button'], ['time', 'By itself, at a set time'], ['give', 'When I give it a text or a file']], self ? s.when : 'give');
     when.addEventListener('change', () => { s.when = when.value; if (s.when === 'time') { s.days ||= '12345'; s.hour ??= 8; s.max ??= 5; s.again ??= 7; } redraw(); });
@@ -88,51 +88,52 @@ function builder(root) {
   const now = () => ({ ...draft, name: name.value.trim(), about: about.value.trim() });
   /** Writes the instructions again. The lines of the step you are changing light up. */
   const note = h('p', { class: 'hint' }), warn = h('div'), can = h('div', { class: 'sub-box' });
-  let editing = false;
-  const write = () => { if (!editing) show(paper, paperOf(now(), (p) => (p.step !== null && p.step === open) || (lit && p.step === 'powers'))); };
-  /** The skill file as text. What you change here goes back into the blocks. */
-  const told = h('div', { 'aria-live': 'polite' }), tools = h('div', { class: 'actions' });
-  const drawTools = () => show(tools, editing ? null : [button('Edit', () => edit(true), 'main small'), button('Copy', async () => { await navigator.clipboard.writeText(instructionText(now())); toast('Copied. It also works in ChatGPT, Claude or n8n.'); }, 'small'), button('Download', () => saveFile('SKILL.md', skillFile(now()), 'text/markdown'), 'small')]);
-  const edit = (on) => {
-    editing = on; drawTools(); show(told); guards.hidden = tabs.hidden = on; two.classList.toggle('editing', on); two.querySelector('.left').inert = on;
-    if (!on) { write(); return; }
-    const area = h('textarea', { class: 'skill-text', 'aria-label': 'The skill file', spellcheck: 'false' }); area.value = instructionText(now());
-    show(paper, area, h('p', { class: 'hint' }, 'Change the words freely, and keep the lines that begin with #. Rules for the whole agent go under "My own rules".'),
-      h('div', { class: 'actions sticky' }, button('Use this text', () => { let x; try { x = readSkill(area.value, now()); } catch (e) { throw new ApiError(e.message); } draft = x.agent; name.value = draft.name; about.value = draft.about; open = -1; edit(false); draw(); show(told, x.notes.length > 0 && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'Good to know')), h('ul', null, x.notes.map((n) => h('li', null, n))))); toast('The workflow follows your text. Now save the agent.'); }, 'main small'), button('Cancel', () => edit(false), 'plain small')));
-    area.focus({ preventScroll: true });
-  };
+  const tools = h('div', { class: 'actions' }), adds = h('p');
+  const write = () => { const a = now(); show(paper, isOwn(a) ? h('p', null, skillText(a)) : paperOf(a, (p) => p.step !== null && p.step === open)); adds.textContent = appText(a); adds.className = lit ? 'lit' : ''; };
   const limit = (key, low, high, before, after) => { const i = h('input', { type: 'number', min: low, max: high, value: draft.flow[0][key] ??= key === 'max' ? 5 : 7, inputmode: 'numeric', 'aria-label': `${before} ${after}` }); i.addEventListener('input', () => { draft.flow[0][key] = i.value; write(); }); return h('li', null, `${before} `, i, ` ${after}`); };
   /** Giving or taking a power changes the workflow, and the workflow changes the instructions. */
-  const power = (what, label, options) => { const s = select(options, powers(draft.flow)[what]); s.addEventListener('change', () => { const f = setPower(draft.flow, what, s.value); if (f.length > MAX_STEPS) { s.value = powers(draft.flow)[what]; toast(`${MAX_STEPS} steps is the maximum. Remove one first.`); return; } draft.flow = f; open = -1; lit = true; draw(); toast(s.value === 'no' ? 'The block is gone, and so is the power' : 'Look at the workflow and the instructions: both changed'); }); return field(label, s); };
+  const power = (what, label, options) => { const s = select(options, powers(draft.flow)[what]); s.addEventListener('change', () => { const f = setPower(draft.flow, what, s.value); if (f.length > MAX_STEPS) { s.value = powers(draft.flow)[what]; toast(`${MAX_STEPS} steps is the maximum. Remove one first.`); return; } draft.flow = f; open = -1; lit = true; draw(); toast(s.value === 'no' ? 'The block is gone, and so is the power' : isOwn(draft) ? 'The app allows it now. Say in your skill file when to use it' : 'Look at the workflow and the skill: both changed'); }); return field(label, s); };
   const drawPowers = () => show(can, h('h2', null, 'What may it do?'), h('div', { class: 'row' }, power('mail', 'Emails', [['no', 'Not write'], ['show', 'Write, show me'], ['box', 'Save in my drafts']]), power('calendar', 'Calendar', [['no', 'Not touch'], ['ask', 'Propose events']])),
     h('p', { class: 'hint' }, 'A power is a block in the workflow. No block, no power: the AI does not even get the tool. You approve each result.'));
-  const drawGuards = () => show(guards, h('h2', null, 'Guarded by the app'), h('p', { class: 'hint' }, 'An AI can forget a sentence. These limits are not a request to the AI, the app itself keeps them.'), h('ul', null, h('li', null, 'It cannot send, pay, invite or delete. That is not in the app at all'), isSelf(draft.flow) ? [draft.flow.some((s) => s.from === 'inbox') && h('li', null, 'Your emails stay as they are, also unread'), draft.flow.some((s) => s.type === 'do' && s.work !== 'answer') && [limit('max', 1, 10, 'At most', 'results each time'), isTimed(draft.flow) && limit('again', 0, 60, `Not the same ${draft.flow.some((s) => s.from === 'inbox') ? 'email' : 'person'} again within`, 'days')]] : [h('li', null, 'Numbers, limits and double entries are checked by the computer'), h('li', null, 'Nothing is saved before your OK')]));
+  const drawGuards = () => show(guards, h('h2', null, 'The app always adds this'), h('div', { class: 'paper' }, adds), h('h2', { class: 'space' }, 'Guarded by the app'), h('p', { class: 'hint' }, 'An AI can forget a sentence. These limits are not a request to the AI, the app itself keeps them.'), h('ul', null, h('li', null, 'It cannot send, pay, invite or delete. That is not in the app at all'), isSelf(draft.flow) ? [draft.flow.some((s) => s.from === 'inbox') && h('li', null, 'Your emails stay as they are, also unread'), draft.flow.some((s) => s.type === 'do' && s.work !== 'answer') && [limit('max', 1, 10, 'At most', 'results each time'), isTimed(draft.flow) && limit('again', 0, 60, `Not the same ${draft.flow.some((s) => s.from === 'inbox') ? 'email' : 'person'} again within`, 'days')]] : [h('li', null, 'Numbers, limits and double entries are checked by the computer'), h('li', null, 'Nothing is saved before your OK')]));
   name.addEventListener('input', () => { draft.name = name.value; write(); }); about.addEventListener('input', () => { draft.about = about.value; write(); });
   const draw = () => {
     const list = draft.flow, self = isSelf(list), move = (i, by) => { [list[i], list[i + by]] = [list[i + by], list[i]]; open = i + by; draw(); };
     show(flow, list.map((s, i) => (open === i
       ? block(s, i, 'open', stepForm(s, list, i, draw, write), h('div', { class: 'actions' }, button('Ready', () => { open = -1; draw(); }, 'main small'), i > 1 && button('Up', () => move(i, -1), 'small'), i > 0 && i < list.length - 1 && button('Down', () => move(i, 1), 'small'), i > 0 && button('Remove', () => { list.splice(i, 1); open = -1; draw(); }, 'plain small danger-text')))
-      : block(s, i, '', h('h3', null, s.text || 'Say what happens here'), s.own ? h('p', { class: 'own-text' }, 'In your own words') : h('p', null, explain(s, self)), !s.own && s.how && s.rule !== 'words' && !(self && s.type === 'check') && h('p', { class: 'hint' }, s.how), button('Change', () => { open = i; lit = false; draw(); }, 'plain small')))));
+      : block(s, i, '', h('h3', null, s.text || 'Say what happens here'), h('p', null, explain(s, self)), !isOwn(draft) && s.how && s.rule !== 'words' && !(self && s.type === 'check') && h('p', { class: 'hint' }, s.how), button('Change', () => { open = i; lit = false; draw(); }, 'plain small')))));
     show(add, list.length < MAX_STEPS ? [h('p', null, 'Add a step'), h('div', { class: 'kinds' }, Object.entries(KINDS).filter(([k]) => k !== 'start').map(([k, x]) => h('button', { type: 'button', onclick: () => { list.push({ type: k, text: '' }); open = list.length - 1; draw(); flow.lastElementChild.querySelector('input').focus(); } }, h('strong', null, x.name), h('span', null, x.about))))] : h('p', { class: 'hint' }, `${MAX_STEPS} steps is the maximum. Is the job longer, make two agents of it.`));
-    note.textContent = `This is the skill of your agent. Your workflow writes it, and you can also edit the text. Both stay the same.${self ? '' : ' This agent gets them one step at a time.'}`; write(); drawPowers(); drawGuards();
+    note.textContent = isOwn(draft) ? 'This is your own text. The workflow does not change it any more. It still sets when the agent starts, where it looks, what it may do, and exact checks.' : 'Your workflow writes this proposal. Is the workflow right, edit the text as you like.'; write(); drawPowers(); drawGuards();
     show(warn, wantsMail(now()) && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'This agent waits until you paste something. '), 'It sounds as if it should read your mailbox itself.'), button('Let it read my mailbox', () => { draft.flow = useMailbox(now()).flow; open = -1; draw(); toast('Changed. Look at the steps, then save.'); }, 'main small')));
   };
   /** A step that is not right yet opens by itself, with the reason below. */
   const right = () => { try { return cleanFlow(draft.flow); } catch (e) { const n = /^Step (\d+)/.exec(e.message); if (n) { open = n[1] - 1; draw(); flow.children[open].scrollIntoView({ block: 'center' }); } throw new ApiError(e.message); } };
-  const save = async () => { if (editing) throw new ApiError('First press Use this text, or Cancel, at the skill text.'); right(); const a = (await api(draft.id ? `/agents/${draft.id}` : '/agents', now(), draft.id ? 'PUT' : 'POST')).agent; draft = null; toast('Agent saved'); go(`agents/${a.id}`); };
+  const save = async (to = '') => { right(); const a = (await api(draft.id ? `/agents/${draft.id}` : '/agents', now(), draft.id ? 'PUT' : 'POST')).agent; draft = null; toast('Agent saved'); go(`agents/${to}${a.id}`); };
+  show(tools, button('Save and edit the text', () => save('text-'), 'main small'));
   const copy = () => { const text = flowText({ ...now(), name: name.value.trim() || 'My agent', flow: right() }); copyBox(text); };
   const two = h('div', { class: 'two' }), tabs = h('div', { class: 'tabs' }), turn = (side) => { two.classList.toggle('show-paper', side === 'paper'); [...tabs.children].forEach((x, i) => x.setAttribute('aria-pressed', String((i === 1) === (side === 'paper')))); };
   tabs.append(...[['flow', 'Workflow'], ['paper', 'Skill text']].map(([side, text]) => h('button', { type: 'button', 'aria-pressed': String(side === 'flow'), onclick: () => turn(side) }, text)));
   two.append(h('div', { class: 'left' }, field('Name', name), field('What is its job?', about), warn, can, flow, add),
-    h('aside', { class: 'right' }, h('h2', null, 'Skill of this agent (SKILL.md)'), tools, note, told, paper, guards));
+    h('aside', { class: 'right' }, h('h2', null, 'Skill of this agent (SKILL.md)'), note, tools, paper, guards));
   show(root, head(draft.id ? 'Change your agent' : 'Your workflow', 'Is this how the job goes? Change what is not right.', ['Agents', 'agents']),
     h('div', null, tabs, two,
-      h('div', { class: 'actions sticky' }, button('Save agent', save, 'main'), button('Copy my workflow', copy), draft.id && button('Delete', () => confirmBox('Delete this agent?', `"${draft.name}" is erased and cannot be brought back. Your lists stay.`, 'Delete agent', async () => { await api(`/agents/${draft.id}`, {}, 'DELETE'); draft = null; go('agents'); }), 'plain danger-text'))));
-  drawTools(); draw(); if (openText) { openText = false; turn('paper'); edit(true); }
+      h('div', { class: 'actions sticky' }, button('Save agent', () => save(), 'main'), button('Copy my workflow', copy), draft.id && button('Delete', () => confirmBox('Delete this agent?', `"${draft.name}" is erased and cannot be brought back. Your lists stay.`, 'Delete agent', async () => { await api(`/agents/${draft.id}`, {}, 'DELETE'); draft = null; go('agents'); }), 'plain danger-text'))));
+  draw();
 }
 /** The skill file, nicely readable. */
 const paperOf = (a, lit = () => false) => instructionParts(a).map((p) => h('section', { class: lit(p) ? 'lit' : '' }, h('h3', null, p.head.replace(/^#+ /, '')), h('p', null, p.text)));
-const skillBox = (a) => h('details', { class: 'space' }, h('summary', null, 'The skill it follows (SKILL.md)'), h('div', { class: 'actions' }, button('Edit the text', () => { draft = copyOf(a); openText = true; go('agents/build'); }, 'small'), button('Download', () => saveFile('SKILL.md', skillFile(a), 'text/markdown'), 'plain small')), h('div', { class: 'paper' }, paperOf(a)));
+const skillBox = (a) => [h('h2', { class: 'space' }, 'Its skill file'), h('p', { class: 'hint' }, isOwn(a) ? 'Your own text. The agent follows it as you wrote it.' : 'Proposed by your workflow. Change the tone, the replies, the steps, anything.'), h('div', { class: 'actions' }, button('Edit the text', () => go(`agents/text-${a.id}`)), button('Download', () => saveFile('SKILL.md', skillFile(a), 'text/markdown'), 'plain')), h('details', null, h('summary', null, 'Read it'), h('div', { class: 'paper' }, isOwn(a) ? h('p', null, skillText(a)) : paperOf(a)))];
+/** The skill file belongs to the owner. What is written here goes to the AI as it is. */
+async function textPage(root, id) {
+  const { agent: a } = await api(`/agents/${id}`), back = `agents/${id}`, area = h('textarea', { class: 'skill-text', 'aria-label': 'The skill file', spellcheck: 'false', maxlength: MAX_FILE });
+  area.value = unsaved[id] ?? skillText(a); area.addEventListener('input', () => { unsaved[id] = area.value; });
+  const keep = async (text, said) => { await api(`/agents/${id}`, withFile(a, text), 'PUT'); delete unsaved[id]; toast(said); go(back); };
+  show(root, head('Skill file', 'This text is yours. Change anything: tone, replies, steps, headings. The agent gets it exactly as you write it.', [a.name, back]),
+    h('div', { class: 'narrow' }, unsaved[id] !== undefined && h('p', { class: 'hint' }, 'These are your changes from before. They are not saved yet.'), area,
+      h('details', { class: 'space' }, h('summary', null, 'What the app always adds'), h('div', { class: 'paper' }, h('p', null, appText(a))), h('p', { class: 'hint' }, 'When it starts, what it may do and the limits are switches, not words. So a wrong sentence, or a trick in an email, cannot give it more power. Change them with Change on its page.')),
+      h('div', { class: 'actions sticky' }, button('Save text', () => { if (!area.value.trim()) throw new ApiError('The text is empty. Write what the agent must do.'); return keep(area.value, 'Saved. The agent follows this text now.'); }, 'main'), button('Cancel', () => { delete unsaved[id]; go(back); }, 'plain'),
+        (isOwn(a) || unsaved[id] !== undefined) && button('Start again from the workflow', () => confirmBox('Start again from the workflow?', 'Your own text is replaced by the proposal of your workflow. Do you want to keep it, download it first.', 'Replace my text', () => keep('', 'The agent follows the proposal again.')), 'plain'))));
+}
 function saveFile(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })), l = h('a', { href: url, download: name }); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
 /** The whole workflow as text, to build it again somewhere else. */
 function copyBox(text) {
@@ -175,9 +176,9 @@ function logPage(root, r) {
   const need = (l) => l.did === 'action' || l.did === 'made';
   show(root, head(r.name, [x.practice ? 'Practice with example mails. ' : x.trial ? 'A trial. ' : '', new Date(r.created_at).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })].join(''), [r.name, `agents/${a}`]),
     h('div', { class: 'narrow' }, h('div', { class: 'outcome' }, lines(x.text)), r.cards.length > 0 && [h('h2', { class: 'space' }, 'Ready for you'), cardList(r.cards)],
-      sorted ? [part('Needs action', x.log.filter(need)), part('Not decided', x.log.filter((l) => ['none', 'app', ''].includes(l.did)), 'Look at these yourself.'), part('No action needed', x.log.filter((l) => l.did === 'info')), h('p', { class: 'hint' }, 'A wrong choice? Say more clearly in the workflow what action means for you, then let it work again.')]
-        : log.length > 0 && [h('h2', { class: 'space' }, 'What it did, and why'), h('p', { class: 'hint' }, 'A wrong choice? Change the words of the step, then let it work again.'), h('ul', { class: 'worklog' }, log.map((l) => h('li', { class: l.did }, h('strong', null, `${l.name}: ${l.subject}`), h('span', { class: 'hint' }, `${inbox ? 'Received' : 'Sent'} ${ago(l.days)}`), h('p', null, h('b', null, DID[l.did]), l.why && `. ${l.why}`))))],
-      h('div', { class: 'actions' }, r.state === 'done' && button('Done with this', async () => { await api(`/runs/${r.id}/close`, {}); go(`agents/${a}`); }, 'main'), button('Change the workflow', async () => { draft = copyOf((await api(`/agents/${a}`)).agent); go('agents/build'); }))));
+      sorted ? [part('Needs action', x.log.filter(need)), part('Not decided', x.log.filter((l) => ['none', 'app', ''].includes(l.did)), 'Look at these yourself.'), part('No action needed', x.log.filter((l) => l.did === 'info')), h('p', { class: 'hint' }, 'A wrong choice? Say more clearly in the skill file what action means for you, then let it work again.')]
+        : log.length > 0 && [h('h2', { class: 'space' }, 'What it did, and why'), h('p', { class: 'hint' }, 'A wrong choice? Change the words in the skill file, then let it work again.'), h('ul', { class: 'worklog' }, log.map((l) => h('li', { class: l.did }, h('strong', null, `${l.name}: ${l.subject}`), h('span', { class: 'hint' }, `${inbox ? 'Received' : 'Sent'} ${ago(l.days)}`), h('p', null, h('b', null, DID[l.did]), l.why && `. ${l.why}`))))],
+      h('div', { class: 'actions' }, r.state === 'done' && button('Done with this', async () => { await api(`/runs/${r.id}/close`, {}); go(`agents/${a}`); }, 'main'), button('Edit the skill file', () => go(`agents/text-${a}`)), button('Change the workflow', async () => { draft = copyOf((await api(`/agents/${a}`)).agent); go('agents/build'); }))));
 }
 
 async function runPage(root, id) {

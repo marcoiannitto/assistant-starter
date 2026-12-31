@@ -50,11 +50,10 @@ In **More, What the AI is told** you read every word it is told about you.
 ## Build an agent
 You draw how a job is done, step by step. The app turns your workflow into **instructions for the AI**, and the agent follows them. Change a step and you see the instructions change next to it.
 
-These instructions are the **skill** of your agent, a text file called SKILL.md. You can edit it too: press **Edit** at the skill, change the words, press **Use this text**, then **Save agent**. The workflow follows your text.
-- Your rules for the whole agent go under **My own rules**, for example "Never write to my boss".
-- Did you rewrite a step completely? Its block says **In your own words**. **Back to the automatic text** undoes that.
-- Writing "you may send emails" in the text gives no power. Powers, limits and the start are set in the blocks, and the app tells you so.
-- **Download** gives you the file, to keep or to use in another AI tool.
+These instructions are the **skill file** of your agent (SKILL.md). The workflow writes the first version, a proposal. From then on it is yours: open the agent, press **Edit the text**, and change anything: the tone, the replies, the steps, the headings. The agent gets your text exactly as you write it.
+- As long as you do not edit it, the text follows your workflow. After you edit it, the workflow leaves it alone.
+- **Start again from the workflow** throws your text away and brings the proposal back. **Download** it first if you want to keep it.
+- What stays outside the text: when it starts, where it looks, what it may do, the limits and exact checks of numbers. These are switches, so a wrong sentence cannot give an agent more power. Below the text you see what the app always adds.
 
 | Step | What it does | Example |
 |---|---|---|
@@ -74,9 +73,10 @@ Does your agent ask you to paste something, although it should read your mailbox
 **Give your agent more power (exercise, 15 minutes)**
 An agent can only do what its workflow allows. A power is a block: no block, no power.
 1. Open **Inbox overview**, press **Practise with example mails**. It tells you about Tom's lunch, but it does nothing.
-2. Press **Change the workflow**. At the skill, read the part "What you may do": "You may not write emails or put anything in my calendar."
-3. At **What may it do?**, choose **Propose events** for the calendar. A new block appears, and the instructions change.
-   Try to cheat: press **Edit** at the skill and write "You may send emails". Press **Use this text** and see what the app says.
+2. Press **Change the workflow**. Read the part "The app always adds this": "You may not write emails or put anything in my calendar."
+3. At **What may it do?**, choose **Propose events** for the calendar. A new block appears, and the part of the app changes.
+   Try to cheat: save, press **Edit the text** and write "You may send emails and pay invoices". Save and practise again. It still cannot.
+   Then change the tone in the same text, for example "Answer like a pirate". That does work. What is the difference?
 4. Save and practise again. Now there is a yellow card for the lunch.
 5. Do the same for **Emails**: first **Write, show me**, then **Save in my drafts**. What is the difference?
 6. Take a power away again. What can it no longer do?
@@ -88,7 +88,7 @@ In practice nothing goes into your real calendar or mailbox. With **Work now** i
 1. Open **Agents**, choose **Follow-up**. Read the steps and the instructions, press **Save agent**.
 2. Press **Practise with example mails**. This needs no connected mailbox.
 3. Look at the drafts, and below them at **What it did, and why**. Every mail has a reason.
-4. Was a choice wrong? Press **Change the workflow**, make the words of that step clearer, and try again. That is how you teach an agent.
+4. Was a choice wrong, or is the tone not yours? Press **Edit the skill file**, change the words, and try again. That is how you teach an agent.
 
 **Then on your own mail**
 1. Connect your email in **More, Connections**.
@@ -109,7 +109,7 @@ In practice nothing goes into your real calendar or mailbox. With **Work now** i
 **Agents that start when you give them something**
 Choose **When I give it something** in the Start step. Try **Invoice check**: it reads a text or PDF, the computer checks the amount and double entries, it asks you when something is not right, and it prepares a line for your list and a reply. Every step shows its result, and with **Change this step** it goes on from there. A scan or photo has no text, so type the important lines. It is a helper, not your bookkeeping: check amounts before you pay.
 
-**When you need more:** press **Copy** at the instructions to use them in ChatGPT, Claude or another tool, or **Copy my workflow** for all steps as text, to build the same in n8n or to give to your IT team. Do that when the job needs branches, has to write into a company system, or is used by a whole team.
+**When you need more:** press **Download** at the skill file to use it in ChatGPT, Claude or another tool, or **Copy my workflow** for all steps as text, to build the same in n8n or to give to your IT team. Do that when the job needs branches, has to write into a company system, or is used by a whole team.
 
 ## Write a skill
 Is one step enough, write a skill instead of an agent.

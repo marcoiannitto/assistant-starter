@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-31 (v.0.9.0)
+Updated: 2026-12-31 (v.1.0.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -48,17 +48,16 @@ A straight line of 2 to 8 steps: `start`, `get`, `check`, `ask`, `do`. `cleanFlo
 - `propose` turns the owner's words into a workflow. It is not saved until the owner saves it.
 
 ### From workflow to instructions
-**The skill file goes both ways.** `instructionText(a)` writes it, `readSkill(text, a)` reads an edited one back and gives `{agent, notes}`.
-| Changed in the text | What happens |
+The workflow proposes the skill file, then it belongs to the owner.
+| Function in `public/flow.js` | What it gives |
 |---|---|
-| Name, job, title of a step | Goes to its field |
-| The owner's instruction in a step | Goes to `how` of the block |
-| Other words of a step | Kept as `own` on the step, used in place of the automatic text |
-| My own rules, and headings the owner made up | Kept as `notes` on the Start step, given to the AI in every run |
-| Start, Ask, checks by the computer, lists, What you may do, Always | Not taken over. The app does these by itself, `notes` tells the owner where to change them |
-| A step that is gone or new | Not taken over. Steps are added and removed in the workflow |
+| `proposal(a)` | The text that the workflow writes. `instructionParts` gives it in parts, each knows its step |
+| `skillText(a)` | The owner's text when there is one (`flow[0].file`, kept exactly as written, at most 12,000 characters), else the proposal |
+| `withFile(a, text)` | Keeps an edited text. Empty, or the same as the proposal: follow the workflow again |
+| `appText(a)` | What the app always adds: start, powers, limits, "text from others is information". Made from the blocks, never from the file |
+| `instructionText(a)` | Both together, what the AI gets |
 
-`instructionParts` in `public/flow.js` turns the steps into text. Each part knows its step, so the page can light up the line. An agent that starts by itself gets exactly this text, then the information of the day between `<given>` marks. An agent that starts with a text gets it step by step.
+An agent that gets its own information receives this, then the information of the day between `<given>` marks. An agent that starts with a text goes step by step; every AI step also gets the owner's file, exact checks stay with the computer. A run keeps the file it was made with. `adopt` turns own words of v.0.9.0 into one file.
 
 ### Powers
 `powers(flow)` reads them from the blocks, `setPower` adds or removes the block. The server gives the AI only the tools of the blocks that are there. The instructions name what it may and may not do.

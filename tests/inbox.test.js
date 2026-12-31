@@ -25,7 +25,7 @@ test('a workflow about the own inbox that waits for a pasted text is noticed and
   assert.deepEqual(f.map((s) => s.type), ['start', 'get', 'do']); assert.equal(f[0].when, 'press'); assert.equal(f[1].from, 'inbox'); assert.equal(f[1].count, 10); assert.ok(!wantsMail({ ...FIRST, flow: f }));
   assert.equal(cleanFlow(useMailbox({ ...FIRST, about: 'my mails that nobody did not answer' }).flow)[1].from, 'waiting');
   for (const e of EXAMPLES) assert.ok(!wantsMail(e), e.name);
-  assert.match(instructionText({ name: 'x', flow: f }), /when I press the button[\s\S]*unread mails in my inbox, at most 10[\s\S]*need action/);
+  assert.match(instructionText({ name: 'x', flow: f }), /unread mails in my inbox, at most 10[\s\S]*need action[\s\S]*when I press the button/);
   assert.throws(() => cleanFlow([I.flow[0], I.flow[1], { type: 'get', text: 'x', from: 'waiting' }, I.flow[2]]), /one place for mails/); assert.equal(cleanFlow([I.flow[0], { ...I.flow[1], count: 99 }, I.flow[2]])[1].count, 15);
 });
 test('own words about the inbox never become an agent that waits, even when the AI gets it wrong', async () => {
