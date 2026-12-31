@@ -1,10 +1,10 @@
-// v.0.7.0 2026-12-31 | Agents: build a workflow, see the instructions it becomes, let it work, see what it did and why.
+// v.0.8.0 2026-12-31 | Agents: build a workflow, see the instructions it becomes, let it work, see what it did and why.
 import { api, ApiError, button, confirmBox, dialog, field, guard, h, lines, mic, select, show, toast } from './ui.js';
 import { go, on } from './state.js';
 import { cardList } from './cards.js';
 import { ACCEPT, readFile } from './files.js';
 import { dayPicker, newSkill, skillList } from './skills.js';
-import { cleanFlow, EXAMPLES, explain, flowText, instructionParts, instructionText, isSelf, isTimed, KINDS, MAX_STEPS, RULES, SOURCES, useMailbox, wantsMail, WORK } from './flow.js';
+import { cleanFlow, EXAMPLES, explain, flowText, instructionParts, instructionText, isSelf, isTimed, KINDS, MAX_STEPS, powers, RULES, setPower, SOURCES, useMailbox, wantsMail, WORK } from './flow.js';
 
 let draft = null, startNow = ''; // a workflow you are building, and the run you just started
 const copyOf = (x) => structuredClone(x);
@@ -75,28 +75,33 @@ function stepForm(s, flow, i, redraw, changed = () => {}) {
       h('p', { class: 'hint' }, s.rule === 'words' ? 'The AI judges this one, so it can be wrong. For amounts, choose a rule with a number.' : 'The computer checks this one, not the AI.')];
   }
   s.work ||= 'draft'; const w = select(Object.entries(WORK).filter(([k]) => !self || k !== 'list'), s.work); w.addEventListener('change', () => { s.work = w.value; redraw(); });
-  return [text, field('What does it make?', w), s.work === 'list' ? field('Name of the list', bind(h('input', { value: s.list || '', maxlength: 40, placeholder: 'Invoices' }), 'list'), 'All the facts go into it as one line, after your OK.') : how('How should it be?', 'Length, tone, what must be in it, what must not.')];
+  const to = select([['', 'Only show it to me'], ['1', 'After my OK, in my email drafts']], s.box ? '1' : ''); to.addEventListener('change', () => { if (to.value) s.box = true; else delete s.box; redraw(); });
+  return [text, field('What does it make?', w), s.work === 'draft' && field('What may it do with the email?', to, 'It never sends it. You do.'), s.work === 'list' ? field('Name of the list', bind(h('input', { value: s.list || '', maxlength: 40, placeholder: 'Invoices' }), 'list'), 'All the facts go into it as one line, after your OK.') : s.work === 'event' ? how('When and how?', 'Which appointments, how long, what must be in the name. It invites nobody.') : how('How should it be?', 'Length, tone, what must be in it, what must not.')];
 }
 const block = (s, i, state, ...inside) => h('li', { class: `step is-${s.type} ${state || ''}` }, h('span', { class: 'node', 'aria-hidden': 'true' }), h('div', { class: 'step-body' }, h('p', { class: 'kind' }, KINDS[s.type].name), inside));
 
 // ---------- building: the workflow on the left, the instructions it becomes on the right ----------
 function builder(root) {
   const flow = h('ol', { class: 'flow' }), name = h('input', { value: draft.name || '', maxlength: 60, placeholder: 'Inbox overview' }), about = h('input', { value: draft.about || '', maxlength: 300, placeholder: 'Make sure that nobody is forgotten' }), add = h('div', { class: 'add-step' }), paper = h('div', { class: 'paper', 'aria-live': 'off' }), guards = h('div', { class: 'guards' });
-  let open = draft.id || draft.name ? -1 : 0;
+  let open = draft.id || draft.name ? -1 : 0, lit = false;
   const now = () => ({ ...draft, name: name.value.trim(), about: about.value.trim() });
   /** Writes the instructions again. The lines of the step you are changing light up. */
-  const note = h('p', { class: 'hint' }), warn = h('div');
-  const write = () => show(paper, instructionParts(now()).map((p) => h('p', { class: p.step !== null && p.step === open ? 'lit' : '' }, p.text)));
+  const note = h('p', { class: 'hint' }), warn = h('div'), can = h('div', { class: 'sub-box' });
+  const write = () => show(paper, instructionParts(now()).map((p) => h('p', { class: (p.step !== null && p.step === open) || (lit && p.step === 'powers') ? 'lit' : '' }, p.text)));
   const limit = (key, low, high, before, after) => { const i = h('input', { type: 'number', min: low, max: high, value: draft.flow[0][key] ??= key === 'max' ? 5 : 7, inputmode: 'numeric', 'aria-label': `${before} ${after}` }); i.addEventListener('input', () => { draft.flow[0][key] = i.value; write(); }); return h('li', null, `${before} `, i, ` ${after}`); };
-  const drawGuards = () => show(guards, h('h2', null, 'Guarded by the app'), h('p', { class: 'hint' }, 'An AI can forget a sentence. These limits are not a request to the AI, the app itself keeps them.'), h('ul', null, h('li', null, 'It cannot send, pay or delete anything'), isSelf(draft.flow) ? [draft.flow.some((s) => s.from === 'inbox') && h('li', null, 'Your emails stay as they are, also unread'), draft.flow.some((s) => s.type === 'do' && s.work !== 'answer') && [limit('max', 1, 10, 'At most', 'results each time'), isTimed(draft.flow) && limit('again', 0, 60, `Not the same ${draft.flow.some((s) => s.from === 'inbox') ? 'email' : 'person'} again within`, 'days')]] : [h('li', null, 'Numbers, limits and double entries are checked by the computer'), h('li', null, 'Nothing is saved before your OK')]));
+  /** Giving or taking a power changes the workflow, and the workflow changes the instructions. */
+  const power = (what, label, options) => { const s = select(options, powers(draft.flow)[what]); s.addEventListener('change', () => { const f = setPower(draft.flow, what, s.value); if (f.length > MAX_STEPS) { s.value = powers(draft.flow)[what]; toast(`${MAX_STEPS} steps is the maximum. Remove one first.`); return; } draft.flow = f; open = -1; lit = true; draw(); toast(s.value === 'no' ? 'The block is gone, and so is the power' : 'Look at the workflow and the instructions: both changed'); }); return field(label, s); };
+  const drawPowers = () => show(can, h('h2', null, 'What may it do?'), h('div', { class: 'row' }, power('mail', 'Emails', [['no', 'Not write'], ['show', 'Write, show me'], ['box', 'Save in my drafts']]), power('calendar', 'Calendar', [['no', 'Not touch'], ['ask', 'Propose events']])),
+    h('p', { class: 'hint' }, 'A power is a block in the workflow. No block, no power: the AI does not even get the tool. You approve each result.'));
+  const drawGuards = () => show(guards, h('h2', null, 'Guarded by the app'), h('p', { class: 'hint' }, 'An AI can forget a sentence. These limits are not a request to the AI, the app itself keeps them.'), h('ul', null, h('li', null, 'It cannot send, pay, invite or delete. That is not in the app at all'), isSelf(draft.flow) ? [draft.flow.some((s) => s.from === 'inbox') && h('li', null, 'Your emails stay as they are, also unread'), draft.flow.some((s) => s.type === 'do' && s.work !== 'answer') && [limit('max', 1, 10, 'At most', 'results each time'), isTimed(draft.flow) && limit('again', 0, 60, `Not the same ${draft.flow.some((s) => s.from === 'inbox') ? 'email' : 'person'} again within`, 'days')]] : [h('li', null, 'Numbers, limits and double entries are checked by the computer'), h('li', null, 'Nothing is saved before your OK')]));
   name.addEventListener('input', () => { draft.name = name.value; write(); }); about.addEventListener('input', () => { draft.about = about.value; write(); });
   const draw = () => {
     const list = draft.flow, self = isSelf(list), move = (i, by) => { [list[i], list[i + by]] = [list[i + by], list[i]]; open = i + by; draw(); };
     show(flow, list.map((s, i) => (open === i
       ? block(s, i, 'open', stepForm(s, list, i, draw, write), h('div', { class: 'actions' }, button('Ready', () => { open = -1; draw(); }, 'main small'), i > 1 && button('Up', () => move(i, -1), 'small'), i > 0 && i < list.length - 1 && button('Down', () => move(i, 1), 'small'), i > 0 && button('Remove', () => { list.splice(i, 1); open = -1; draw(); }, 'plain small danger-text')))
-      : block(s, i, '', h('h3', null, s.text || 'Say what happens here'), h('p', null, explain(s, self)), s.how && s.rule !== 'words' && !(self && s.type === 'check') && h('p', { class: 'hint' }, s.how), button('Change', () => { open = i; draw(); }, 'plain small')))));
+      : block(s, i, '', h('h3', null, s.text || 'Say what happens here'), h('p', null, explain(s, self)), s.how && s.rule !== 'words' && !(self && s.type === 'check') && h('p', { class: 'hint' }, s.how), button('Change', () => { open = i; lit = false; draw(); }, 'plain small')))));
     show(add, list.length < MAX_STEPS ? [h('p', null, 'Add a step'), h('div', { class: 'kinds' }, Object.entries(KINDS).filter(([k]) => k !== 'start').map(([k, x]) => h('button', { type: 'button', onclick: () => { list.push({ type: k, text: '' }); open = list.length - 1; draw(); flow.lastElementChild.querySelector('input').focus(); } }, h('strong', null, x.name), h('span', null, x.about))))] : h('p', { class: 'hint' }, `${MAX_STEPS} steps is the maximum. Is the job longer, make two agents of it.`));
-    note.textContent = `Written by your workflow. Change a step and watch what changes here.${self ? '' : ' This agent gets them one step at a time.'}`; write(); drawGuards();
+    note.textContent = `Written by your workflow. Change a step and watch what changes here.${self ? '' : ' This agent gets them one step at a time.'}`; write(); drawPowers(); drawGuards();
     show(warn, wantsMail(now()) && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'This agent waits until you paste something. '), 'It sounds as if it should read your mailbox itself.'), button('Let it read my mailbox', () => { draft.flow = useMailbox(now()).flow; open = -1; draw(); toast('Changed. Look at the steps, then save.'); }, 'main small')));
   };
   draw();
@@ -105,7 +110,7 @@ function builder(root) {
   const save = async () => { right(); const a = (await api(draft.id ? `/agents/${draft.id}` : '/agents', now(), draft.id ? 'PUT' : 'POST')).agent; draft = null; toast('Agent saved'); go(`agents/${a.id}`); };
   const copy = () => { const text = flowText({ ...now(), name: name.value.trim() || 'My agent', flow: right() }); copyBox(text); };
   const two = h('div', { class: 'two' }), tab = (side, text) => h('button', { type: 'button', 'aria-pressed': String(side === 'flow'), onclick: (e) => { two.classList.toggle('show-paper', side === 'paper'); for (const x of e.target.parentElement.children) x.setAttribute('aria-pressed', String(x === e.target)); } }, text);
-  two.append(h('div', { class: 'left' }, field('Name', name), field('What is its job?', about), warn, flow, add),
+  two.append(h('div', { class: 'left' }, field('Name', name), field('What is its job?', about), warn, can, flow, add),
     h('aside', { class: 'right' }, h('div', { class: 'foot' }, h('h2', null, 'Instructions for the AI'), button('Copy', async () => { await navigator.clipboard.writeText(instructionText(now())); toast('Copied. It also works in ChatGPT, Claude or n8n.'); }, 'small')), note, paper, guards));
   show(root, head(draft.id ? 'Change your agent' : 'Your workflow', 'Is this how the job goes? Change what is not right.', ['Agents', 'agents']),
     h('div', null, h('div', { class: 'tabs' }, tab('flow', 'Workflow'), tab('paper', 'Instructions')), two,
@@ -146,7 +151,7 @@ function selfPage(root, a, runs) {
 const ago = (d) => (d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`);
 /** The log of an agent that worked by itself: every mail it saw, what it did with it, and why. */
 function logPage(root, r) {
-  const x = r.results[0], a = r.agent_id, DID = { made: 'Draft ready', left: 'Left out by the AI', app: 'Stopped by the app', none: 'No decision' }, order = ['made', 'none', 'left', 'app'], log = [...x.log].sort((p, q) => order.indexOf(p.did) - order.indexOf(q.did)), inbox = x.from === 'inbox', sorted = inbox && x.log.some((l) => ['action', 'info'].includes(l.did));
+  const x = r.results[0], a = r.agent_id, DID = { made: 'Prepared', left: 'Left out by the AI', app: 'Stopped by the app', none: 'No decision' }, order = ['made', 'none', 'left', 'app'], log = [...x.log].sort((p, q) => order.indexOf(p.did) - order.indexOf(q.did)), inbox = x.from === 'inbox', sorted = inbox && x.log.some((l) => ['action', 'info'].includes(l.did));
   /** The overview of an inbox: what needs you first, then the rest. */
   const part = (title, list, hint) => list.length > 0 && [h('h2', { class: 'space' }, title), hint && h('p', { class: 'hint' }, hint), h('ul', { class: 'worklog' }, list.map((l) => h('li', { class: l.did }, h('strong', null, `${l.name}: ${l.subject}`), h('span', { class: 'hint' }, `Received ${ago(l.days)}`), l.todo && h('p', null, h('b', null, l.todo)), l.why && h('p', null, l.why))))];
   const need = (l) => l.did === 'action' || l.did === 'made';

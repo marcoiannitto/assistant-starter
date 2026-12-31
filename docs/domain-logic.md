@@ -1,5 +1,5 @@
 # Domain logic
-Updated: 2026-12-29 (v.0.7.0)
+Updated: 2026-12-29 (v.0.8.0)
 
 ## The agent
 1. Instructions are made from the profile, the rules, the memory, the skills and the plugins that are on (`instructions()`; shown to the owner in More, What the AI is told).
@@ -15,6 +15,9 @@ Updated: 2026-12-29 (v.0.7.0)
 | `delete_task` | hides the task | brings it back |
 | `remember` | adds a line to the memory | removes it |
 | `add_row` | one line in a list, with the owner's corrections | hides it |
+| `add_event` | writes the event in Google Calendar or Outlook, nobody is invited | deletes it |
+| `move_event` | new day or time, only events without other people | puts it back |
+| `draft` (only with `box`) | saves a draft in the mailbox | deletes that draft |
 | `draft` | nothing. Buttons open WhatsApp (`wa.me/?text=`) or the mail program (`mailto:`) with the text; a link over 1,800 characters copies the text instead | |
 
 "May do alone" counts only for add, change and remember, in the chat, for a message of at most 800 characters, when no outside text was read. Never for deleting.
@@ -46,6 +49,18 @@ A straight line of 2 to 8 steps: `start`, `get`, `check`, `ask`, `do`. `cleanFlo
 
 ### From workflow to instructions
 `instructionParts` in `public/flow.js` turns the steps into text. Each part knows its step, so the page can light up the line. An agent that starts by itself gets exactly this text, then the information of the day between `<given>` marks. An agent that starts with a text gets it step by step.
+
+### Powers
+`powers(flow)` reads them from the blocks, `setPower` adds or removes the block. The server gives the AI only the tools of the blocks that are there. The instructions name what it may and may not do.
+| Power | Block | What happens |
+|---|---|---|
+| Emails: write, show me | `do` with `draft` | text on a card |
+| Emails: save in my drafts | `draft` with `box` | after the button, a draft in the mailbox |
+| Calendar | `do` with `event` | after the button, an event |
+
+- Events: a real day and time or no event. Not in the past, not over midnight. An overlap is shown on the card.
+- The key of a Google event comes from the card, so it cannot be made twice.
+- In practice (`practice`) cards can be saved, but nothing leaves the app.
 
 ### Agents that get their own information (`start.when = 'time'` or `'press'`)
 `press` = only with the button, no schedule, remembers nobody. `isSelf` = both, `isTimed` = only `time`.

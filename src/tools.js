@@ -1,4 +1,4 @@
-// v.0.3.0 2026-12-29 | What the assistant can do. A tool either READS (runs at once) or PROPOSES (makes a card and waits for you).
+// v.0.8.0 2026-12-31 | What the assistant can do. A tool either READS (runs at once) or PROPOSES (makes a card and waits for you).
 // New ability = one entry here, or a new file in src/plugins if people should be able to switch it off.
 import { all, Oops } from './db.js';
 import { newCard } from './cards.js';
@@ -63,7 +63,7 @@ export const CORE = [
     input_schema: { type: 'object', properties: { title: str('What it is, e.g. "Email to Anna"'), text: str('The full text, ready to use. For an email: without the subject'), kind: { type: 'string', enum: ['email', 'message', 'other'], description: 'message = WhatsApp or chat' }, subject: str('Only for an email') }, required: ['title', 'text', 'kind'] },
     async run(c, a) {
       if (!a.text) throw new Oops('The draft is empty.');
-      c.cards.push({ ...newCard(c.ref, 'draft', { title: String(a.title || 'Draft').slice(0, 120), text: String(a.text).slice(0, 12000), kind: ['email', 'message'].includes(a.kind) ? a.kind : 'other', subject: String(a.subject || '').slice(0, 200) }), state: 'ready' });
+      c.cards.push({ ...newCard(c.ref, 'draft', { title: String(a.title || 'Draft').slice(0, 120), text: String(a.text).slice(0, 12000), kind: ['email', 'message'].includes(a.kind) ? a.kind : 'other', subject: String(a.subject || '').slice(0, 200), ...(c.draftMore || {}) }), state: 'ready' });
       return 'The draft is shown. The owner sends it.';
     } },
   { name: 'remember', alone: 'remember', description: 'Propose to remember a lasting fact about the owner (a person, a preference, a habit). Not for tasks.',

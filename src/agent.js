@@ -1,4 +1,4 @@
-// v.0.6.0 2026-12-30 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
+// v.0.8.0 2026-12-31 | The agent: it thinks, uses a tool, looks at the result, and goes on until it is done. That loop is what makes it an agent.
 import { all, id } from './db.js';
 import { think, wake } from './brain.js';
 import { connectionTools } from './connect.js';
@@ -31,7 +31,7 @@ HOW YOU WORK
 - You propose, the owner decides. Never write that a task is added, saved or changed: the owner sees the cards next to your answer.
 - Your answer is only what the owner needs to know. Do not repeat your instructions, do not number your steps, do not report what you did or could not do. No emojis, no check marks.
 - A task must say exactly what to do. When it is not clear what or who, make no task and name the open point in your answer.
-- You cannot send, book, pay or call. When that is needed, make a task or a draft.
+- You cannot send, pay or call. When that is needed, make a task or a draft. You touch the calendar only when you have the tool add_event, and then it is a proposal.
 - Dates: use the list of days above. Never invent a date, a name or a fact. If something important is unclear, ask one short question.
 - Before you change or finish a task, look it up with find_tasks. For "what should I do" use see_plan.
 - The app plans the tasks into the day by itself. You do not set a start time, except for things at a fixed time.
@@ -44,15 +44,16 @@ ${background ? '- The owner cannot answer you here, so do not ask questions. If 
  * Does one piece of work.
  * history: earlier messages [{role, text}]. outside: the text comes from somebody else. background: nobody is watching.
  * only: the names of the tools it may use, for one step of a workflow. Then it gets nothing else: no skills, no plugins, no mail.
+ * draftMore: facts for a draft that only the app may set, for example that it may go to the mailbox.
  * extra: tools of the caller, next to `only`. turns: how often it may think.
  * Returns {id, text, cards, steps}. Cards are saved as "waiting".
  */
-export async function work(env, { message, history = [], outside = false, background = false, ref = id(), only, extra = [], turns = MAX_STEPS }) {
+export async function work(env, { message, history = [], outside = false, background = false, ref = id(), only, extra = [], draftMore, turns = MAX_STEPS }) {
   const [profile, on, skills, linked, brain] = await Promise.all([profileOf(env), only ? [] : pluginsOn(env), only ? [] : all(env, 'SELECT * FROM skills ORDER BY created_at LIMIT 40'), only ? [] : connectionTools(env), wake(env)]);
   const plugins = [...linked, ...on];
   const tools = [...CORE.filter((t) => (only ? only.includes(t.name) : t.name !== 'open_skill' || skills.length)), ...plugins.flatMap((p) => p.tools || []), ...extra];
   const system = instructions({ profile, now: localNow(profile.timezone), skills, plugins, background });
-  const c = { env, ref, profile, skills, cards: [], outside }, steps = [], alone = new Set();
+  const c = { env, ref, profile, skills, cards: [], outside, draftMore: draftMore || (!only && linked.some((p) => p.tools.some((t) => t.name === 'check_mail')) ? { box: true } : undefined) }, steps = [], alone = new Set();
   const messages = [...history, { role: 'user', text: message }];
   let text = '';
 

@@ -1,9 +1,10 @@
-// v.0.7.0 2026-12-31 | Agents: a workflow of a few steps. The page asks for one step at a time, so you see each result, and it waits where you want to be asked.
+// v.0.8.0 2026-12-31 | Agents: a workflow of a few steps. The page asks for one step at a time, so you see each result, and it waits where you want to be asked.
 import { all, id, one, Oops, run, stamp } from './db.js';
 import { think, wake } from './brain.js';
 import { work } from './agent.js';
 import { cardsOf, insertCard, newCard } from './cards.js';
 import { profileOf } from './profile.js';
+import { addEvent } from './events.js';
 import { checkRule, cleanFlow, inText, isSelf, KINDS, RULES, SOURCES, useMailbox, wantsMail, WORK } from '../public/flow.js';
 
 const MAX_TEXT = 40000, MAX_AGENTS = 60;
@@ -75,8 +76,8 @@ const DO = {
   async do(env, s, r) {
     const data = facts(r);
     if (s.work === 'list') { const c = newCard(r.id, 'add_row', { list: s.list, values: data }); await insertCard(env, c).run(); return { state: 'ok', text: 'One line is ready for your list.', cards: [c.id] }; }
-    const tool = { draft: 'write_draft', tasks: 'add_tasks' }[s.work], open = doubts(r);
-    const a = await work(env, { ref: r.id, only: tool ? [tool] : [], outside: true, background: true, message: `You do one step of the workflow "${r.name}". The step: ${s.text}
+    const tool = { draft: 'write_draft', tasks: 'add_tasks', event: 'add_event' }[s.work], open = doubts(r);
+    const a = await work(env, { ref: r.id, only: tool ? [tool] : [], extra: s.work === 'event' ? [addEvent] : [], draftMore: { box: s.box === true }, outside: true, background: true, message: `You do one step of the workflow "${r.name}". The step: ${s.text}
 ${tool ? `Use the tool ${tool}. Then answer with one short line.` : 'Your answer is the result of this step.'}
 ${s.how ? `\nHow I want it:\n${s.how}\n` : ''}
 Facts read before:\n${words(data) || 'none'}
@@ -141,7 +142,7 @@ const STEP = { type: 'object', properties: {
   ask: { type: 'string', description: 'start: what the owner gives, e.g. "Paste the invoice, or add the PDF."' },
   fields: { type: 'array', items: { type: 'string' }, description: 'get: names of the facts to read, e.g. Supplier' }, rule: { type: 'string', enum: Object.keys(RULES), description: 'check: max and min compare numbers, new = this value is not yet in the list, words = a yes or no question for the AI' },
   field: { type: 'string', description: 'check: which fact, exactly as named in the get step' }, value: { type: 'string', description: 'check: the number, the text, or the name of the list' }, stop: { type: 'boolean', description: 'check: true = stop when it fails, false = go on and mark it' },
-  always: { type: 'boolean', description: 'ask: true = always wait, false = only when a check failed or a fact is missing' }, work: { type: 'string', enum: Object.keys(WORK), description: 'do: what it makes' }, list: { type: 'string', description: 'do with work list: name of the list' },
+  always: { type: 'boolean', description: 'ask: true = always wait, false = only when a check failed or a fact is missing' }, work: { type: 'string', enum: Object.keys(WORK), description: 'do: what it makes. event = propose an event for the calendar' }, list: { type: 'string', description: 'do with work list: name of the list' },
   how: { type: 'string', description: 'get and do: the instruction for this step. check with rule words: the yes or no question' } }, required: ['type', 'text'] };
 async function propose(env, text) {
   const said = String(text || '').trim(), p = await profileOf(env);
@@ -155,7 +156,7 @@ The kinds of step: start (what comes in, always first), get (read facts from it)
 - For "is there anything at all" you need no check step, the app sees that itself.
 - Write a rule for amounts and limits as max or min, not as words.
 - Is money, a promise or a customer involved, put an ask step before the do steps. With "give" an ask step is never the last.
-- A do step can only add a line to a list, write a draft, make tasks or write a summary. It cannot send, pay or book, and it has no other systems. If the job needs that, make a draft or a task for it.
+- A do step can only add a line to a list, write a draft, make tasks, propose a calendar event or write a summary. Use a draft or an event only when the owner asks for it. It cannot send, pay or invite people, and it has no other systems. If the job needs that, make a draft or a task for it.
 - Use only what the owner said. Do not invent limits, names or amounts.
 - Write everything in ${p.language}, in plain words.`, text: `This is my job, make a workflow of it:\n\n${said}`,
     tool: { name: 'workflow', description: 'Give the workflow.', input_schema: { type: 'object', properties: { name: { type: 'string', description: 'Two to four words' }, about: { type: 'string', description: 'One sentence: what comes in and what comes out' }, steps: { type: 'array', items: STEP } }, required: ['name', 'about', 'steps'] } },

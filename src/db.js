@@ -1,4 +1,4 @@
-// v.0.6.0 2026-12-30 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
+// v.0.8.0 2026-12-31 | The database. Tables are made by the app itself at first start, so installing needs no extra step.
 // New table or column = add ONE new line at the end of STEPS. Never change or remove an old line: copies in use have already run it.
 const STEPS = [
   `CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, detail TEXT, area TEXT, priority TEXT NOT NULL DEFAULT 'Medium',
@@ -29,6 +29,9 @@ const STEPS = [
   `ALTER TABLE agents ADD COLUMN last_run TEXT`,
   `CREATE TABLE IF NOT EXISTS handled (agent_id TEXT NOT NULL, who TEXT NOT NULL, at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS handled_agent ON handled (agent_id, at)`,
+  // v.0.8.0: the key of a meeting in Google or Outlook, and if other people are in it
+  `ALTER TABLE events ADD COLUMN ref TEXT`,
+  `ALTER TABLE events ADD COLUMN shared INTEGER NOT NULL DEFAULT 0`,
 ];
 
 const ready = new WeakSet(); // databases checked since this server woke up

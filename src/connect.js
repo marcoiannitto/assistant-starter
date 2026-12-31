@@ -1,14 +1,15 @@
-// v.0.7.0 2026-12-31 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
-// READ ONLY by design: `read` sends GET requests to the few addresses below and nothing else. There is no code here that sends, changes or deletes mail or meetings.
+// v.0.8.0 2026-12-31 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
+// This file only READS mail and meetings. Everything that writes is in src/write.js, and only a card that you approve can start it.
 import { all, get, id, Oops, put } from './db.js';
 import { lock, unlock } from './auth.js';
 import { addDays, localNow } from './clock.js';
+import { eventTools } from './events.js';
 
 const HUB = 'https://backend.composio.dev/api/v3.1';
 export const SERVICES = {
-  gmail: { name: 'Gmail', gives: 'mail', note: 'Google asks for full access to your mailbox. That is the only kind this login offers. This app only reads.' },
-  googlecalendar: { name: 'Google Calendar', gives: 'calendar', note: 'Your main calendar. This app only reads.' },
-  outlook: { name: 'Outlook', gives: 'mail and calendar', note: 'Microsoft 365 or outlook.com. A work account may need an OK from your IT team. This app only reads.' },
+  gmail: { name: 'Gmail', gives: 'mail', note: 'Google asks for full access to your mailbox. That is the only kind this login offers. This app reads, and saves a draft when you press the button. It never sends.' },
+  googlecalendar: { name: 'Google Calendar', gives: 'calendar', note: 'Your main calendar. This app reads it, and changes it only after your OK on a card.' },
+  outlook: { name: 'Outlook', gives: 'mail and calendar', note: 'Microsoft 365 or outlook.com. A work account may need an OK from your IT team. This app reads, and changes something only after your OK on a card. It never sends.' },
 };
 const HOSTS = { gmail: 'https://gmail.googleapis.com/gmail/v1/users/me/', googlecalendar: 'https://www.googleapis.com/calendar/v3/calendars/primary/', outlook: 'https://graph.microsoft.com/v1.0/me/' };
 
@@ -72,11 +73,14 @@ export async function forgetHub(env) {
   await env.DB.batch([env.DB.prepare("DELETE FROM settings WHERE key IN ('hub_key', 'hub_session', 'connected', 'mail_seen', 'synced_at')"), env.DB.prepare('DELETE FROM events WHERE source IS NOT NULL')]);
 }
 
+/** One request to Google or Microsoft, through the connection service. Used by `read` here and by src/write.js, by nothing else. */
+export async function proxy(env, service, method, path, { headers = [], body } = {}) {
+  const full = HOSTS[service] + path, ask = (endpoint) => inSession(env, 'POST', '/proxy_execute', { toolkit_slug: service, endpoint, method, ...(body ? { body } : {}), ...(headers.length ? { parameters: headers.map(([name, value]) => ({ name, value, type: 'header' })) } : {}) });
+  try { return await ask(full); } catch (e) { if (e.code !== 400) throw e; const u = new URL(full); return ask(u.pathname + u.search); }
+}
 /** Reads one address of Google or Microsoft. Always GET. */
 async function read(env, service, path, headers = []) {
-  const full = HOSTS[service] + path, ask = (endpoint) => inSession(env, 'POST', '/proxy_execute', { toolkit_slug: service, endpoint, method: 'GET', ...(headers.length ? { parameters: headers.map(([name, value]) => ({ name, value, type: 'header' })) } : {}) });
-  let r;
-  try { r = await ask(full); } catch (e) { if (e.code !== 400) throw e; const u = new URL(full); r = await ask(u.pathname + u.search); }
+  const r = await proxy(env, service, 'GET', path, { headers });
   if (r.result_type === 'blocked') throw new Oops(`The connection service blocked reading ${SERVICES[service].name}.`, 502);
   if (r.status === 401 || r.status === 403) throw new Oops(`${SERVICES[service].name} needs a new login. Open More, Connections and connect it again.`, 502);
   if (r.status >= 400) throw new Oops(`${SERVICES[service].name} gave an error (${r.status}).`, 502);
@@ -160,7 +164,7 @@ function rows(e, source, from, to) {
   const out = [];
   for (let d = e.day, i = 0; i < 15 && d <= e.last; d = addDays(d, 1), i++) {
     const start = e.all ? 0 : d === e.day ? e.start : 0, end = e.all ? 1440 : d === e.last ? e.end : 1440;
-    if (d >= from && d <= to && end > start) out.push([short(e.title, 200) || 'Busy', d, start, end, e.all ? 1 : 0, short(e.place, 200) || null, source]);
+    if (d >= from && d <= to && end > start) out.push([short(e.title, 200) || 'Busy', d, start, end, e.all ? 1 : 0, short(e.place, 200) || null, source, e.ref || null, e.shared ? 1 : 0]);
   }
   return out;
 }
@@ -168,28 +172,29 @@ function rows(e, source, from, to) {
 export async function syncCalendar(env, tz) {
   const c = await connected(env), today = localNow(tz).day, from = addDays(today, -1), to = addDays(today, 14), list = [], done = [];
   if (c.googlecalendar) {
-    const r = await read(env, 'googlecalendar', `events?${query({ singleEvents: 'true', orderBy: 'startTime', timeMin: `${from}T00:00:00Z`, timeMax: `${addDays(to, 1)}T00:00:00Z`, timeZone: tz, maxResults: 250, fields: 'items(summary,location,start,end,status,transparency,attendees(self,responseStatus))' })}`);
+    const r = await read(env, 'googlecalendar', `events?${query({ singleEvents: 'true', orderBy: 'startTime', timeMin: `${from}T00:00:00Z`, timeMax: `${addDays(to, 1)}T00:00:00Z`, timeZone: tz, maxResults: 250, fields: 'items(id,summary,location,start,end,status,transparency,attendees(self,responseStatus))' })}`);
     for (const e of r.items || []) {
       if (e.status === 'cancelled' || e.transparency === 'transparent' || e.attendees?.some((a) => a.self && a.responseStatus === 'declined')) continue;
-      if (e.start?.date) list.push(...rows({ title: e.summary, place: e.location, all: true, day: e.start.date, last: addDays(e.end.date, -1) }, 'googlecalendar', from, to));
-      else if (e.start?.dateTime) list.push(...rows({ title: e.summary, place: e.location, day: e.start.dateTime.slice(0, 10), start: min(e.start.dateTime), last: e.end.dateTime.slice(0, 10), end: min(e.end.dateTime) }, 'googlecalendar', from, to));
+      const more = { ref: e.id, shared: e.attendees?.some((a) => !a.self) };
+      if (e.start?.date) list.push(...rows({ ...more, title: e.summary, place: e.location, all: true, day: e.start.date, last: addDays(e.end.date, -1) }, 'googlecalendar', from, to));
+      else if (e.start?.dateTime) list.push(...rows({ ...more, title: e.summary, place: e.location, day: e.start.dateTime.slice(0, 10), start: min(e.start.dateTime), last: e.end.dateTime.slice(0, 10), end: min(e.end.dateTime) }, 'googlecalendar', from, to));
     }
     done.push('googlecalendar');
   }
   if (c.outlook) {
-    const r = await read(env, 'outlook', `calendarView?${query({ startDateTime: `${from}T00:00:00Z`, endDateTime: `${addDays(to, 1)}T00:00:00Z`, $top: 200, $orderby: 'start/dateTime', $select: 'subject,start,end,isAllDay,isCancelled,showAs,location,responseStatus' })}`, [['Prefer', 'outlook.timezone="UTC"']]);
+    const r = await read(env, 'outlook', `calendarView?${query({ startDateTime: `${from}T00:00:00Z`, endDateTime: `${addDays(to, 1)}T00:00:00Z`, $top: 200, $orderby: 'start/dateTime', $select: 'id,subject,attendees,isOrganizer,start,end,isAllDay,isCancelled,showAs,location,responseStatus' })}`, [['Prefer', 'outlook.timezone="UTC"']]);
     for (const e of r.value || []) {
       if (e.isCancelled || e.showAs === 'free' || e.responseStatus?.response === 'declined') continue;
-      const title = e.subject, place = e.location?.displayName;
-      if (e.isAllDay) { list.push(...rows({ title, place, all: true, day: e.start.dateTime.slice(0, 10), last: addDays(e.end.dateTime.slice(0, 10), -1) }, 'outlook', from, to)); continue; }
+      const ref = e.id, shared = e.attendees?.length > 0 || e.isOrganizer === false, title = e.subject, place = e.location?.displayName;
+      if (e.isAllDay) { list.push(...rows({ ref, shared, title, place, all: true, day: e.start.dateTime.slice(0, 10), last: addDays(e.end.dateTime.slice(0, 10), -1) }, 'outlook', from, to)); continue; }
       const a = localNow(tz, new Date(e.start.dateTime.slice(0, 19) + 'Z')), b = localNow(tz, new Date(e.end.dateTime.slice(0, 19) + 'Z'));
-      list.push(...rows({ title, place, day: a.day, start: a.min, last: b.day, end: b.min }, 'outlook', from, to));
+      list.push(...rows({ ref, shared, title, place, day: a.day, start: a.min, last: b.day, end: b.min }, 'outlook', from, to));
     }
     done.push('outlook');
   }
   if (!done.length) return false;
   await env.DB.batch([env.DB.prepare(`DELETE FROM events WHERE source IN (${done.map(() => '?').join(',')})`).bind(...done),
-    env.DB.prepare(`INSERT INTO events (title, day, start_min, end_min, all_day, place, source) SELECT ${[0, 1, 2, 3, 4, 5, 6].map((n) => `json_extract(value,'$[${n}]')`).join(', ')} FROM json_each(?)`).bind(JSON.stringify(list.slice(0, 600))),
+    env.DB.prepare(`INSERT INTO events (title, day, start_min, end_min, all_day, place, source, ref, shared) SELECT ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => `json_extract(value,'$[${n}]')`).join(', ')} FROM json_each(?)`).bind(JSON.stringify(list.slice(0, 600))),
     put(env, 'synced_at', new Date().toISOString())]);
   return true;
 }
@@ -208,14 +213,17 @@ export async function connectionTools(env) {
   const c = await connected(env), mail = c.gmail || c.outlook, cal = c.googlecalendar || c.outlook, str = (description) => ({ type: 'string', description });
   const tools = [], prompt = [];
   if (mail) {
-    prompt.push('The owner\'s mailbox is connected, read only. Use check_mail for questions about mails and read_mail for the full text of one. You cannot send, answer, move or delete mails: write a draft instead.');
+    prompt.push('The owner\'s mailbox is connected. Use check_mail for questions about mails and read_mail for the full text of one. You cannot send, answer, move or delete mails: write a draft instead.');
     tools.push({ name: 'check_mail', outside: true, description: 'Look at the mailbox. Without a search: the newest mails of the last days.', input_schema: { type: 'object', properties: { search: str('A name or a word') } },
       async run(x, a) { const l = await mails(x.env, { search: a.search || '', days: 3 }); return l.length ? l.map(mailLine).join('\n') : 'No mails found.'; } },
     { name: 'read_mail', outside: true, description: 'Read the full text of one mail.', input_schema: { type: 'object', properties: { id: str('The id between [ ] from check_mail') }, required: ['id'] },
       async run(x, a) { x.mailsRead = (x.mailsRead || 0) + 1; if (x.mailsRead > 4) throw new Oops('You read enough mails for one time. Work with what you have.'); return await readMail(x.env, String(a.id || '').replace(/[[\]]/g, '')) || 'This mail has no text.'; } });
   }
   else prompt.push('No mailbox is connected. When the owner asks about their mails, do not ask them to paste anything. Say that you cannot see the mailbox yet, and that they can connect it in More, Connections.');
-  if (cal) prompt.push('The owner\'s calendar is connected, read only. Meetings are in see_plan. You cannot create, move or cancel meetings.');
+  if (cal) {
+    prompt.push('The owner\'s calendar is connected. Something at a fixed time (a meeting, a lunch, an appointment): propose it with add_event, not with add_tasks. To move one, look it up with find_events and use move_event. These are proposals, the owner decides. You cannot invite people or delete events: say so when asked.');
+    tools.push(...eventTools);
+  } else prompt.push('No calendar is connected. When the owner wants something in the calendar, say that they can connect it in More, Connections, and offer a task with a day and a time.');
   return prompt.length ? [{ prompt: prompt.join('\n- '), tools }] : [];
 }
 

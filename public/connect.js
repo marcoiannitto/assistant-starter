@@ -1,4 +1,4 @@
-// v.0.7.0 2026-12-31 | Connections and reminders: log in once, then the assistant sees your mail and calendar.
+// v.0.8.0 2026-12-31 | Connections and reminders: log in once, then the assistant sees your mail and calendar.
 import { api, button, confirmBox, field, guard, h, niceDay, select, show, toast } from './ui.js';
 import { S } from './state.js';
 
@@ -22,7 +22,7 @@ export async function connections(box) {
   };
   show(box, c.trouble && h('div', { class: 'warn' }, h('p', null, 'The connection service does not answer right now.')),
     !any && !c.trouble && h('div', { class: 'tip' }, h('p', null, h('strong', null, 'One more step. '), 'The key works, but no mailbox is connected yet. Press Connect at yours and log in.')),
-    h('p', null, 'Press Connect, log in, and you come back here. It only reads: it cannot send, change or delete anything.'),
+    h('p', null, 'Press Connect, log in, and you come back here. It reads your mail and calendar. It writes only what you approve: an event on a card, or a draft you save with a button. It never sends a mail.'),
     c.services.map((s) => h('div', { class: 'toggle still' }, h('span', null, h('strong', null, s.name), h('span', null, s.on ? `Connected: ${s.gives}` : s.note)),
       s.on ? button('Disconnect', async () => { await api(`/connect/service/${s.id}`, {}, 'DELETE'); toast(`${s.name} is disconnected`); again(); }, 'plain small') : button('Connect', async () => { const { url } = await api('/connect/login', { service: s.id }); location.href = url; }, 'main small'))),
     any && h('div', { class: 'actions' }, button('Check that it works', check)), out,

@@ -65,6 +65,18 @@ You draw how a job is done, step by step. The app turns your workflow into **ins
 
 Does your agent ask you to paste something, although it should read your mailbox? Press **Let it read my mailbox** on its page.
 
+**Give your agent more power (exercise, 15 minutes)**
+An agent can only do what its workflow allows. A power is a block: no block, no power.
+1. Open **Inbox overview**, press **Practise with example mails**. It tells you about Tom's lunch, but it does nothing.
+2. Press **Change the workflow**. Read the last lines of the instructions: "You may not write emails or put anything in my calendar."
+3. At **What may it do?**, choose **Propose events** for the calendar. A new block appears, and the instructions change.
+4. Save and practise again. Now there is a yellow card for the lunch.
+5. Do the same for **Emails**: first **Write, show me**, then **Save in my drafts**. What is the difference?
+6. Take a power away again. What can it no longer do?
+7. Talk about it: which powers would you give a new colleague in the first week? Which never?
+
+In practice nothing goes into your real calendar or mailbox. With **Work now** it does, but only after you press the button on the card.
+
 **An agent that works while you are away**
 1. Open **Agents**, choose **Follow-up**. Read the steps and the instructions, press **Save agent**.
 2. Press **Practise with example mails**. This needs no connected mailbox.
@@ -77,13 +89,14 @@ Does your agent ask you to paste something, although it should read your mailbox
 3. Good enough? Press **Let it work by itself**. It starts within the hour you chose, also when your phone and laptop are off, and reminds you when something is ready.
 
 **Limits that the app keeps, not the AI**
-- It cannot send, pay or delete anything. You open the draft in your own mail program and press send.
+- It cannot send, pay, invite people or delete your things. That is not in the app at all. A draft goes to your drafts folder or your mail program, and you press send.
+- It writes an event in your calendar only after you press **Add to calendar**. **Undo** takes it out again. It moves an event only when no other people are in it.
 - At most your number of results each time, one for each person, and not the same person again within your number of days.
 - Who did not answer is decided from your mailbox. The address comes from there as well, never from the AI.
 
 **Good to know**
 - It looks at the 10 newest conversations of each mailbox without an answer. Someone who answered by phone or WhatsApp is still in the list.
-- The draft opens as a new email, not inside the old conversation.
+- With **Save in my drafts**, Gmail puts the draft inside the old conversation. **Open in email**, and Outlook, start a new email.
 - What the AI reads goes to the AI brain you chose. The log with names and subjects stays 30 days in your app.
 
 **Agents that start when you give them something**
