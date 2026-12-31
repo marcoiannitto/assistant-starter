@@ -1,4 +1,4 @@
-// v.0.6.0 2026-12-30 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
+// v.0.6.1 2026-12-31 | Connections: email and calendar. The ONLY file that talks to the connection service (Composio).
 // READ ONLY by design: `read` sends GET requests to the few addresses below and nothing else. There is no code here that sends, changes or deletes mail or meetings.
 import { all, get, id, Oops, put } from './db.js';
 import { lock, unlock } from './auth.js';
@@ -48,7 +48,7 @@ export async function saveKey(env, key) {
 /** Which services are logged in. Asked at the service, and remembered so that a normal message needs no extra call. */
 export async function status(env) {
   const r = await inSession(env, 'GET', '/toolkits?limit=50'), now = {};
-  for (const t of r.items || []) if (SERVICES[t.slug] && t.connection?.is_active) now[t.slug] = t.connection.connected_account?.id || true;
+  for (const t of r.items || []) if (SERVICES[t.slug] && t.connected_account?.status === 'ACTIVE') now[t.slug] = t.connected_account.id || true;
   await put(env, 'connected', now).run();
   return now;
 }

@@ -1,7 +1,7 @@
-// v.0.6.0 2026-12-30 | For the tests: a pretend connection service with a pretend Gmail, Google Calendar and Outlook.
+// v.0.6.1 2026-12-31 | For the tests: a pretend connection service with a pretend Gmail, Google Calendar and Outlook.
 import http from 'node:http';
 export function fakeHub({ tz = '+08:00' } = {}) {
-  const log = [], on = new Set(), day = (n) => new Date(Date.now() + n * 864e5 + 8 * 36e5).toISOString().slice(0, 10), b64 = (s) => Buffer.from(s).toString('base64url');
+  const log = [], on = new Set(), half = new Set(), day = (n) => new Date(Date.now() + n * 864e5 + 8 * 36e5).toISOString().slice(0, 10), b64 = (s) => Buffer.from(s).toString('base64url');
   const mails = { m1000: ['Anna Lee <anna@x.example>', 'Price for the second machine', 'Hi, can you send me the price for the second machine by Friday?'], m2000: ['Shop <news@shop.example>', 'Sale', 'Only today 50% off'] };
   const upstream = (u) => {
     const p = u.pathname, q = u.searchParams;
@@ -25,13 +25,13 @@ export function fakeHub({ tz = '+08:00' } = {}) {
     log.push({ method, path, body });
     if (key !== 'ak_goodkey123') return [401, { error: 'bad key' }];
     if (path === '/tool_router/session') return [200, { session_id: 'trs_1' }];
-    if (path.startsWith('/tool_router/session/trs_1/toolkits')) return [200, { items: ['gmail', 'googlecalendar', 'outlook', 'github'].map((slug) => ({ slug, connection: { is_active: on.has(slug), connected_account: on.has(slug) ? { id: `ca_${slug}` } : null } })) }];
+    if (path.startsWith('/tool_router/session/trs_1/toolkits')) return [200, { items: ['gmail', 'googlecalendar', 'outlook', 'github'].map((slug) => ({ slug, enabled: true, connected_account: on.has(slug) ? { id: `ca_${slug}`, status: 'ACTIVE' } : half.has(slug) ? { id: `ca_${slug}`, status: 'INITIATED' } : null })) }];
     if (path === '/tool_router/session/trs_1/link') return [200, { redirect_url: 'https://app.composio.dev/link/lt_1' }];
     if (path === '/tool_router/session/trs_1/proxy_execute') { const r = upstream(new URL(body.endpoint, 'https://x.example')); return [200, { result_type: 'completed', status: r ? 200 : 404, data: r || {} }]; }
     if (path.startsWith('/connected_accounts/')) { if (method === 'DELETE') on.delete(path.split('ca_')[1]); return [200, {}]; }
     return [404, {}];
   };
-  return { log, on, answer,
+  return { log, on, half, answer,
     fetch: async (u, o) => { const url = new URL(u); if (url.hostname !== 'backend.composio.dev') throw new Error('unexpected ' + u); const [s, b] = answer(o.method, url.pathname.replace('/api/v3.1', '') + url.search, o.body && JSON.parse(o.body), o.headers['x-api-key']); return new Response(JSON.stringify(b), { status: s }); },
     listen: (port) => http.createServer((q, r) => { let d = ''; q.on('data', (x) => { d += x; }).on('end', () => { const [s, b] = answer(q.method, q.url, d ? JSON.parse(d) : null, q.headers['x-api-key']); r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(b)); }); }).listen(port) };
 }

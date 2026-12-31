@@ -1,4 +1,4 @@
-// v.0.4.0 2026-12-29 | npm test. Connections, the morning, the evening and reminders.
+// v.0.6.1 2026-12-31 | npm test. Connections, the morning, the evening and reminders.
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { client, ME, say, script, use } from './fake.js';
@@ -23,6 +23,10 @@ test('the login page is only opened at the service itself', async () => {
   assert.equal(c.hub.log.at(-1).body.callback_url, 'https://me.example/?back=connect'); assert.equal((await c.post('/connect/login', { service: 'constructor' })).status, 404);
   const f = globalThis.fetch; globalThis.fetch = async (u, o) => (String(u).endsWith('/link') ? new Response(JSON.stringify({ redirect_url: 'https://composio.dev.evil.example/x' })) : f(u, o));
   assert.equal((await c.post('/connect/login', { service: 'gmail' })).status, 502);
+});
+test('logged in shows as connected, a login that was not finished does not', async () => {
+  const c = await fresh(), on = async () => (await c.get('/connect')).data.services.filter((s) => s.on).map((s) => s.id); assert.deepEqual(await on(), []);
+  c.hub.half.add('outlook'); assert.deepEqual(await on(), []); c.hub.on.add('gmail'); assert.deepEqual(await on(), ['gmail']); assert.equal((await c.get('/connect/check')).data.mails.length, 2);
 });
 test('meetings land on the right day and hour, declined ones do not', async () => {
   const c = await fresh('googlecalendar', 'outlook'); await c.post('/connect/sync', {});
